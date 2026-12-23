@@ -1,17 +1,15 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import type { Station } from '@/types'
-import { formatCleanTimeAgo } from '@/mocks/mockData'
+import { useI18n } from '@/i18n'
 import {
   Radio,
   Sun,
   Battery,
   BatteryCharging,
   Droplets,
-  Thermometer,
   Activity,
   Moon,
-  Zap,
   ArrowRight,
   Clock,
   ShieldAlert,
@@ -29,12 +27,14 @@ const emit = defineEmits<{
   (e: 'openVerify', station: Station): void
 }>()
 
+const { t, formatCleanTimeAgo, translateWindowSummary } = useI18n()
+
 const tierConfig = computed(() => {
   if (props.station.isAcousticGated) {
     return {
       bg: 'bg-slate-800/80 border-slate-700 text-slate-300',
       dot: 'bg-slate-500',
-      badge: 'Safe (Gated Asleep)'
+      badge: t('stationCard.safeGatedAsleep')
     }
   }
 
@@ -44,25 +44,25 @@ const tierConfig = computed(() => {
       return {
         bg: 'bg-rose-500/15 border-rose-500/40 text-rose-300',
         dot: 'bg-rose-500 animate-ping',
-        badge: 'High Threat (Confirmed)'
+        badge: t('stationCard.highThreatConfirmed')
       }
     case 'Medium':
       return {
         bg: 'bg-amber-500/15 border-amber-500/40 text-amber-300',
         dot: 'bg-amber-500',
-        badge: 'Medium Risk (Suspected)'
+        badge: t('stationCard.mediumRiskSuspected')
       }
     case 'Low':
       return {
         bg: 'bg-blue-500/15 border-blue-500/40 text-blue-300',
         dot: 'bg-blue-500',
-        badge: 'Low Risk (Observing)'
+        badge: t('stationCard.lowRiskObserving')
       }
     default:
       return {
         bg: 'bg-emerald-500/15 border-emerald-500/40 text-emerald-300',
         dot: 'bg-emerald-500',
-        badge: 'Safe Baseline'
+        badge: t('stationCard.safeBaseline')
       }
   }
 })
@@ -94,15 +94,15 @@ const tierConfig = computed(() => {
             <div class="flex items-center gap-1.5">
               <h4 class="font-bold text-white text-sm">{{ station.code }}</h4>
               <span v-if="station.type === 'master'" class="flex items-center gap-1 px-1.5 py-0.2 rounded bg-amber-950 text-amber-400 text-[10px] font-semibold border border-amber-800">
-                <Sun :size="10" /> Master Hub
+                <Sun :size="10" /> {{ $t('common.masterHub') }}
               </span>
               <span v-else-if="station.isProfileComplete === false" class="px-1.5 py-0.2 rounded bg-indigo-950 text-indigo-300 text-[9px] font-bold border border-indigo-700/60 uppercase">
-                New Go-Live
+                {{ $t('common.newGoLive') }}
               </span>
             </div>
             <p v-if="station.isProfileComplete === false" class="text-[11px] text-indigo-300 font-semibold flex items-center gap-1">
               <Radio :size="11" class="animate-pulse text-indigo-400" />
-              <span>Awaiting Profile Setup</span>
+              <span>{{ $t('common.awaitingProfileSetup') }}</span>
             </p>
             <p v-else class="text-[11px] text-slate-400 font-mono">{{ station.treeTag }} &bull; {{ station.zone }}</p>
           </div>
@@ -133,16 +133,16 @@ const tierConfig = computed(() => {
               ✓ {{ formatCleanTimeAgo(station.verifiedCleanAt) }}
             </template>
             <template v-else-if="station.humanVerificationStatus === 'field_verified_infestation' || station.humanVerificationStatus === 'verified_infestation'">
-              ● Infestation Verified
+              ● {{ $t('common.infestationVerified') }}
             </template>
             <template v-else-if="station.humanVerificationStatus === 'treatment_start'">
-              ● In Treatment
+              ● {{ $t('common.inTreatment') }}
             </template>
             <template v-else-if="station.humanVerificationStatus === 'monitor'">
-              ● Monitoring (40d)
+              ● {{ $t('common.monitoring40d') }}
             </template>
             <template v-else-if="station.humanVerificationStatus === 'false_alarm'">
-              ⚠ False Alarm Cleared
+              ⚠ {{ $t('common.falseAlarmCleared') }}
             </template>
           </span>
         </div>
@@ -153,7 +153,7 @@ const tierConfig = computed(() => {
         <!-- Soil Moisture (Continuous Poll Trigger) -->
         <div class="bg-slate-950/70 p-2.5 rounded-xl border" :class="station.soilMoisture >= station.moistureThreshold ? 'border-amber-500/40 bg-amber-950/10' : 'border-slate-800'">
           <div class="flex items-center justify-between text-[11px] text-slate-400 mb-1">
-            <span class="flex items-center gap-1"><Droplets :size="12" class="text-cyan-400" /> Soil Moisture</span>
+            <span class="flex items-center gap-1"><Droplets :size="12" class="text-cyan-400" /> {{ $t('common.soilMoisture') }}</span>
             <span class="font-bold font-mono text-cyan-300">{{ station.soilMoisture }}%</span>
           </div>
           <div class="w-full bg-slate-800 h-1.5 rounded-full overflow-hidden">
@@ -164,9 +164,9 @@ const tierConfig = computed(() => {
             ></div>
           </div>
           <div class="text-[9px] text-slate-400 mt-1 flex justify-between">
-            <span>Threshold: {{ station.moistureThreshold }}%</span>
+            <span>{{ $t('stationCard.threshold', { val: station.moistureThreshold }) }}</span>
             <span :class="station.soilMoisture >= station.moistureThreshold ? 'text-amber-400 font-bold' : 'text-slate-500'">
-              {{ station.soilMoisture >= station.moistureThreshold ? 'TRIGGERED' : 'Below Trg' }}
+              {{ station.soilMoisture >= station.moistureThreshold ? $t('common.triggered') : $t('common.belowTrg') }}
             </span>
           </div>
         </div>
@@ -176,13 +176,13 @@ const tierConfig = computed(() => {
           <div class="flex items-center justify-between text-[11px] text-slate-400 mb-1">
             <span class="flex items-center gap-1">
               <component :is="station.isAcousticGated ? Moon : Activity" :size="12" :class="station.isAcousticGated ? 'text-indigo-400' : 'text-amber-400'" />
-              <span>Acoustic (15m)</span>
+              <span>{{ $t('stationCard.acoustic15m') }}</span>
             </span>
             <span v-if="!station.isAcousticGated" class="font-bold font-mono text-amber-400">
               {{ station.activityScore }}/100
             </span>
             <span v-else class="text-[10px] font-mono text-indigo-300 font-semibold">
-              Deep Sleep
+              {{ $t('common.deepSleep') }}
             </span>
           </div>
 
@@ -194,21 +194,21 @@ const tierConfig = computed(() => {
             ></div>
           </div>
           <div v-else class="text-[9px] text-slate-500 italic mt-1">
-            Gated OFF &bull; Zero LoRa traffic
+            {{ $t('stationCard.gatedOffZeroTraffic') }}
           </div>
           
           <div v-if="!station.isAcousticGated" class="text-[9px] text-amber-400 font-medium mt-1">
-            Sampling every 15 mins
+            {{ $t('stationCard.samplingEvery15m') }}
           </div>
         </div>
       </div>
 
-      <!-- Option A + B: Rolling Infestation Threat Index (ITI) & Temporal Persistence Ribbon -->
+      <!-- Rolling Infestation Threat Index (ITI) & Temporal Persistence Ribbon -->
       <div class="mb-3 px-3 py-2 rounded-xl bg-slate-950/70 border border-slate-800">
         <div class="flex items-center justify-between text-[11px] mb-1">
           <span class="text-slate-400 font-medium flex items-center gap-1">
             <ShieldAlert :size="12" :class="station.threatIndex >= 80 ? 'text-rose-400' : station.threatIndex >= 55 ? 'text-amber-400' : station.threatIndex >= 30 ? 'text-blue-400' : 'text-emerald-400'" />
-            <span>Threat Index (ITI)</span>
+            <span>{{ $t('stationCard.threatIndex') }}</span>
           </span>
           <span class="font-mono font-bold" :class="station.threatIndex >= 80 ? 'text-rose-400' : station.threatIndex >= 55 ? 'text-amber-400' : station.threatIndex >= 30 ? 'text-blue-400' : 'text-emerald-400'">
             {{ station.threatIndex ?? 0 }}/100
@@ -224,9 +224,9 @@ const tierConfig = computed(() => {
         </div>
         <!-- Persistence Window Summary -->
         <div class="text-[10px] text-slate-400 mt-1.5 flex items-center justify-between gap-1">
-          <span class="truncate text-slate-300">{{ station.windowSummary || 'Evaluating rolling cycles...' }}</span>
+          <span class="truncate text-slate-300">{{ translateWindowSummary(station.windowSummary, 'stationCard.evaluatingCycles') }}</span>
           <span v-if="station.windowHits !== undefined" class="font-mono text-[9px] px-1.5 py-0.5 rounded bg-slate-800 text-slate-300 shrink-0">
-            {{ station.windowHits }}/{{ station.windowTotal || 6 }} hits
+            {{ $t('stationCard.hits', { hits: station.windowHits, total: station.windowTotal || 6 }) }}
           </span>
         </div>
       </div>
@@ -238,7 +238,7 @@ const tierConfig = computed(() => {
         <!-- Cadence Info -->
         <span class="flex items-center gap-1 text-[10px] text-slate-400 font-mono">
           <Clock :size="11" class="text-slate-500" />
-          {{ station.isAcousticGated ? '24h Daily Ping' : '15m Sampling' }}
+          {{ station.isAcousticGated ? $t('common.dailyPing24h') : $t('common.sampling15m') }}
         </span>
 
         <!-- Battery -->
@@ -255,25 +255,25 @@ const tierConfig = computed(() => {
           type="button"
           @click.stop="emit('edit', station)"
           class="px-2 py-0.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-[10px] font-bold flex items-center gap-1 transition shadow shadow-indigo-950/40"
-          title="Complete Station Profile Metadata"
+          :title="$t('stationCard.completeProfileTitle')"
         >
           <Radio :size="11" />
-          <span>Key In Info</span>
+          <span>{{ $t('common.keyInInfo') }}</span>
         </button>
 
         <button
           type="button"
           @click.stop="emit('openVerify', station)"
           class="px-2 py-0.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white text-[10px] font-semibold flex items-center gap-1 border border-slate-700 transition"
-          title="Field Inspection / Ground Truth Audit"
+          :title="$t('stationCard.auditTitle')"
         >
           <ClipboardCheck :size="11" class="text-emerald-400" />
-          <span>Audit</span>
+          <span>{{ $t('common.audit') }}</span>
         </button>
 
         <!-- Select Indicator -->
         <span class="flex items-center gap-1 text-emerald-400 font-semibold text-[11px]">
-          <span>Inspect</span>
+          <span>{{ $t('common.inspect') }}</span>
           <ArrowRight :size="12" />
         </span>
       </div>

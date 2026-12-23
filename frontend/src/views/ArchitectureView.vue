@@ -1,33 +1,17 @@
 <script setup lang="ts">
+import { computed } from 'vue'
+import { useI18n } from '@/i18n'
 import {
   Layers,
-  Cpu,
-  Radio,
   Server,
   Database,
-  ShieldCheck,
-  CheckCircle2,
-  DollarSign,
   Sun
 } from '@lucide/vue'
 
-const services = [
-  { name: 'Reverse Proxy / SSL', tech: 'NGINX Alpine', port: '80, 443', role: 'SSL/TLS termination, rate limiting, request routing' },
-  { name: 'Core Enterprise Backend', tech: 'Spring Boot 3 (Java 17)', port: '8080 (Internal)', role: 'Business logic, MQTT payload demuxing, REST/WebSocket API' },
-  { name: 'AI Inference Microservice', tech: 'FastAPI / PyTorch (Python 3.10)', port: '8000 (Internal)', role: '13-band MFCC tensor forward pass, CNN-LSTM classifier' },
-  { name: 'MQTT Broker', tech: 'Mosquitto 2.0', port: '1883, 8883', role: 'QoS 1 telemetry pub/sub ingestion from 5G gateway' },
-  { name: 'Primary Time-Series DB', tech: 'TimescaleDB (PostgreSQL 15)', port: '5432 (Internal)', role: 'Station Information table & Event Table hypertables' }
-]
+const { tm } = useI18n()
 
-const hardwareBom = [
-  { item: 'ESP32-S3 Microcontroller Unit', role: 'Edge signal processing & sleep management', qty: '4 units' },
-  { item: 'Semtech SX1262 LoRa Transceiver Module', role: 'Point-to-point node-to-master relay hop', qty: '4 units' },
-  { item: 'Piezoelectric Ceramic Vibration Sensor', role: 'Sub-surface termite acoustic detection', qty: '4 units' },
-  { item: 'Sensirion SHT31-D I2C Sensor', role: 'Microclimate temperature & humidity tracking', qty: '4 units' },
-  { item: 'Capacitive Soil Moisture Probe (v1.2)', role: 'Continuous substrate moisture polling', qty: '4 units' },
-  { item: 'Monocrystalline Solar Panel + LiPo Charger', role: 'Master Station autonomous solar power', qty: '1 system' },
-  { item: 'SX1302 8-Channel LoRaWAN 5G Gateway', role: 'Central site concentrator & cellular backhaul', qty: '1 unit' }
-]
+const services = computed(() => tm.value.architecture.services)
+const hardwareBom = computed(() => tm.value.architecture.hardwareBom)
 </script>
 
 <template>
@@ -36,104 +20,104 @@ const hardwareBom = [
     <div class="bg-slate-900/80 p-4 rounded-2xl border border-slate-800">
       <h2 class="text-lg font-black text-white flex items-center gap-2">
         <Layers :size="20" class="text-purple-400" />
-        <span>End-to-End System Architecture & Hardware Reference</span>
+        <span>{{ $t('architecture.title') }}</span>
       </h2>
-      <p class="text-xs text-slate-400">Aligned with Project Report Section 3.6 (Cloud & Edge Infrastructure)</p>
+      <p class="text-xs text-slate-400">{{ $t('architecture.subtitle') }}</p>
     </div>
 
     <!-- Visual Architecture Flowchart -->
     <div class="bg-slate-900/90 rounded-2xl border border-slate-800 p-6 shadow-xl">
       <h3 class="text-sm font-bold text-white mb-4 flex items-center gap-2">
         <Server :size="16" class="text-emerald-400" />
-        <span>Data Flow & Topology Pipeline</span>
+        <span>{{ $t('architecture.topologyTitle') }}</span>
       </h3>
 
       <div class="grid grid-cols-1 md:grid-cols-5 gap-3 text-xs">
         <!-- Stage 1 -->
         <div class="bg-slate-950 p-4 rounded-xl border border-slate-800 flex flex-col justify-between">
           <div>
-            <div class="text-[10px] font-mono text-emerald-400 uppercase font-bold mb-1">1. Sensing Edge</div>
-            <h4 class="font-bold text-white mb-2">3 Peripheral Nodes</h4>
+            <div class="text-[10px] font-mono text-emerald-400 uppercase font-bold mb-1">{{ $t('architecture.stage1Tag') }}</div>
+            <h4 class="font-bold text-white mb-2">{{ $t('architecture.stage1Title') }}</h4>
             <ul class="text-[11px] text-slate-400 space-y-1 list-disc list-inside">
-              <li>Capacitive moisture probe</li>
-              <li>Piezo vibration sensor</li>
-              <li>SHT31 temp/humidity</li>
-              <li>ESP32-S3 deep sleep</li>
+              <li>{{ $t('architecture.stage1Item1') }}</li>
+              <li>{{ $t('architecture.stage1Item2') }}</li>
+              <li>{{ $t('architecture.stage1Item3') }}</li>
+              <li>{{ $t('architecture.stage1Item4') }}</li>
             </ul>
           </div>
           <div class="mt-3 pt-2 border-t border-slate-800 text-[10px] text-cyan-400 font-mono">
-            LoRa P2P Link &rarr;
+            {{ $t('architecture.stage1Link') }}
           </div>
         </div>
 
         <!-- Stage 2 -->
         <div class="bg-slate-950 p-4 rounded-xl border border-amber-500/30 flex flex-col justify-between">
           <div>
-            <div class="text-[10px] font-mono text-amber-400 uppercase font-bold mb-1">2. Relay Hub</div>
+            <div class="text-[10px] font-mono text-amber-400 uppercase font-bold mb-1">{{ $t('architecture.stage2Tag') }}</div>
             <h4 class="font-bold text-white mb-2 flex items-center gap-1">
-              <span>Master Hub</span>
+              <span>{{ $t('architecture.stage2Title') }}</span>
               <Sun :size="12" class="text-amber-400" />
             </h4>
             <ul class="text-[11px] text-slate-400 space-y-1 list-disc list-inside">
-              <li>Relay aggregation</li>
-              <li>45-byte binary packet</li>
-              <li>Solar powered</li>
-              <li>ESP32-S3 controller</li>
+              <li>{{ $t('architecture.stage2Item1') }}</li>
+              <li>{{ $t('architecture.stage2Item2') }}</li>
+              <li>{{ $t('architecture.stage2Item3') }}</li>
+              <li>{{ $t('architecture.stage2Item4') }}</li>
             </ul>
           </div>
           <div class="mt-3 pt-2 border-t border-slate-800 text-[10px] text-emerald-400 font-mono">
-            LoRaWAN Uplink &rarr;
+            {{ $t('architecture.stage2Link') }}
           </div>
         </div>
 
         <!-- Stage 3 -->
         <div class="bg-slate-950 p-4 rounded-xl border border-slate-800 flex flex-col justify-between">
           <div>
-            <div class="text-[10px] font-mono text-cyan-400 uppercase font-bold mb-1">3. Backhaul</div>
-            <h4 class="font-bold text-white mb-2">5G Gateway</h4>
+            <div class="text-[10px] font-mono text-cyan-400 uppercase font-bold mb-1">{{ $t('architecture.stage3Tag') }}</div>
+            <h4 class="font-bold text-white mb-2">{{ $t('architecture.stage3Title') }}</h4>
             <ul class="text-[11px] text-slate-400 space-y-1 list-disc list-inside">
-              <li>SX1302 Concentrator</li>
-              <li>MQTT Broker Publish</li>
-              <li>4G/LTE + 5G NR</li>
-              <li>QoS Level 1 Delivery</li>
+              <li>{{ $t('architecture.stage3Item1') }}</li>
+              <li>{{ $t('architecture.stage3Item2') }}</li>
+              <li>{{ $t('architecture.stage3Item3') }}</li>
+              <li>{{ $t('architecture.stage3Item4') }}</li>
             </ul>
           </div>
           <div class="mt-3 pt-2 border-t border-slate-800 text-[10px] text-purple-400 font-mono">
-            Cellular MQTT &rarr;
+            {{ $t('architecture.stage3Link') }}
           </div>
         </div>
 
         <!-- Stage 4 -->
         <div class="bg-slate-950 p-4 rounded-xl border border-purple-500/30 flex flex-col justify-between">
           <div>
-            <div class="text-[10px] font-mono text-purple-400 uppercase font-bold mb-1">4. Cloud Core</div>
-            <h4 class="font-bold text-white mb-2">Docker VPS</h4>
+            <div class="text-[10px] font-mono text-purple-400 uppercase font-bold mb-1">{{ $t('architecture.stage4Tag') }}</div>
+            <h4 class="font-bold text-white mb-2">{{ $t('architecture.stage4Title') }}</h4>
             <ul class="text-[11px] text-slate-400 space-y-1 list-disc list-inside">
-              <li>Spring Boot (8080)</li>
-              <li>FastAPI / PyTorch (8000)</li>
-              <li>TimescaleDB (5432)</li>
-              <li>Mosquitto MQTT</li>
+              <li>{{ $t('architecture.stage4Item1') }}</li>
+              <li>{{ $t('architecture.stage4Item2') }}</li>
+              <li>{{ $t('architecture.stage4Item3') }}</li>
+              <li>{{ $t('architecture.stage4Item4') }}</li>
             </ul>
           </div>
           <div class="mt-3 pt-2 border-t border-slate-800 text-[10px] text-emerald-400 font-mono">
-            REST / WebSocket &rarr;
+            {{ $t('architecture.stage4Link') }}
           </div>
         </div>
 
         <!-- Stage 5 -->
         <div class="bg-slate-950 p-4 rounded-xl border border-emerald-500/40 flex flex-col justify-between">
           <div>
-            <div class="text-[10px] font-mono text-emerald-400 uppercase font-bold mb-1">5. Presentation</div>
-            <h4 class="font-bold text-white mb-2">Vue 3 Dashboard</h4>
+            <div class="text-[10px] font-mono text-emerald-400 uppercase font-bold mb-1">{{ $t('architecture.stage5Tag') }}</div>
+            <h4 class="font-bold text-white mb-2">{{ $t('architecture.stage5Title') }}</h4>
             <ul class="text-[11px] text-slate-400 space-y-1 list-disc list-inside">
-              <li>Satellite GIS map</li>
-              <li>Real-time telemetry</li>
-              <li>Verify &rarr; Treat SOP</li>
-              <li>MFCC spectral visualizer</li>
+              <li>{{ $t('architecture.stage5Item1') }}</li>
+              <li>{{ $t('architecture.stage5Item2') }}</li>
+              <li>{{ $t('architecture.stage5Item3') }}</li>
+              <li>{{ $t('architecture.stage5Item4') }}</li>
             </ul>
           </div>
           <div class="mt-3 pt-2 border-t border-slate-800 text-[10px] text-emerald-400 font-semibold">
-            Operator Interface
+            {{ $t('architecture.stage5Link') }}
           </div>
         </div>
       </div>
@@ -145,32 +129,32 @@ const hardwareBom = [
         <div>
           <h3 class="text-sm font-bold text-white flex items-center gap-2">
             <Database :size="16" class="text-cyan-400" />
-            <span>Relational Database Schema (TimescaleDB / PostgreSQL 15)</span>
+            <span>{{ $t('architecture.schemaTitle') }}</span>
           </h3>
-          <p class="text-xs text-slate-400">Strict separation of mutable station entity metadata vs append-only time-series event telemetry</p>
+          <p class="text-xs text-slate-400">{{ $t('architecture.schemaSub') }}</p>
         </div>
         <span class="text-xs font-mono font-bold px-2.5 py-0.5 rounded bg-cyan-950 text-cyan-300 border border-cyan-800">
-          WebSocket &rarr; Monitors Event Table
+          {{ $t('architecture.wsMonitorsBadge') }}
         </span>
       </div>
 
       <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs font-mono">
-        <!-- Table 1: Station Information Table -->
+        <!-- Table 1 -->
         <div class="bg-slate-950 p-4 rounded-xl border border-slate-800 space-y-2">
           <div class="flex items-center justify-between border-b border-slate-800 pb-2">
             <span class="font-bold text-white text-sm font-sans flex items-center gap-1.5">
               <span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
-              Table 1: stations (Station Info)
+              {{ $t('architecture.table1Title') }}
             </span>
-            <span class="text-[10px] text-emerald-400 font-sans font-semibold">Modifiable via PUT API</span>
+            <span class="text-[10px] text-emerald-400 font-sans font-semibold">{{ $t('architecture.table1Badge') }}</span>
           </div>
           <p class="text-[11px] font-sans text-slate-400">
-            Stores station configuration and spatial coordinates. Modifiable by operators directly from the Plantation GIS Map.
+            {{ $t('architecture.table1Desc') }}
           </p>
           <div class="bg-slate-900/90 p-2.5 rounded-lg border border-slate-800 text-[11px] text-slate-300 space-y-1">
             <div><strong class="text-amber-400">station_id</strong>: VARCHAR (PK)</div>
             <div><strong>code</strong>: VARCHAR (e.g. ST-00, ST-01)</div>
-            <div><strong>name / description</strong>: TEXT (Descriptive notes)</div>
+            <div><strong>name / description</strong>: TEXT</div>
             <div><strong>coordinates</strong>: FLOAT[2] [latitude, longitude]</div>
             <div><strong>station_type</strong>: VARCHAR ('master' | 'peripheral')</div>
             <div><strong>plantation_zone</strong>: VARCHAR (e.g. Zone A - Core)</div>
@@ -182,30 +166,30 @@ const hardwareBom = [
           </div>
         </div>
 
-        <!-- Table 2: Event Table -->
+        <!-- Table 2 -->
         <div class="bg-slate-950 p-4 rounded-xl border border-amber-500/30 space-y-2">
           <div class="flex items-center justify-between border-b border-slate-800 pb-2">
             <span class="font-bold text-white text-sm font-sans flex items-center gap-1.5">
               <span class="w-2.5 h-2.5 rounded-full bg-amber-400 animate-ping"></span>
-              Table 2: events (Time-Series Hypertable)
+              {{ $t('architecture.table2Title') }}
             </span>
-            <span class="text-[10px] text-amber-400 font-sans font-semibold">Streamed via WebSocket</span>
+            <span class="text-[10px] text-amber-400 font-sans font-semibold">{{ $t('architecture.table2Badge') }}</span>
           </div>
           <p class="text-[11px] font-sans text-slate-400">
-            Append-only telemetry log. The WebSocket server monitors this table and broadcasts each row insert to the frontend.
+            {{ $t('architecture.table2Desc') }}
           </p>
           <div class="bg-slate-900/90 p-2.5 rounded-lg border border-slate-800 text-[11px] text-slate-300 space-y-1">
-            <div><strong class="text-amber-400">event_id</strong>: UUID (PK)</div>
+            <div><strong class="text-amber-400">event_id</strong>: VARCHAR (PK)</div>
             <div><strong>station_id</strong>: VARCHAR (FK &rarr; stations.station_id)</div>
-            <div><strong>timestamp</strong>: TIMESTAMPTZ (chunking key)</div>
-            <div><strong>event_type</strong>: VARCHAR ('daily_heartbeat' | '15min_triggered')</div>
-            <div><strong>soil_moisture</strong>: NUMERIC (Capacitive probe %)</div>
-            <div><strong>acoustic_score</strong>: NUMERIC (Nullable: null when gated asleep)</div>
-            <div><strong>battery_level & voltage</strong>: NUMERIC, NUMERIC</div>
-            <div><strong>predict_level</strong>: VARCHAR (Safe, Low, Medium, High)</div>
+            <div><strong>timestamp</strong>: DATETIME</div>
+            <div><strong>event_type</strong>: ENUM ('daily_heartbeat' | '15min_triggered_event')</div>
+            <div><strong>soil_moisture</strong>: DECIMAL (0-100%)</div>
+            <div><strong>acoustic_score</strong>: INT (Nullable: null when gated asleep)</div>
+            <div><strong>battery_level &amp; voltage</strong>: INT, DECIMAL</div>
+            <div><strong>predict_level</strong>: ENUM (Safe, Low, Medium, High)</div>
           </div>
           <div class="text-[10px] text-slate-500 font-sans">
-            Stream: <span class="text-amber-400">WS /ws/telemetry (event_inserted)</span> &bull; <span class="text-cyan-300">GET /api/v1/stations/{id}/events</span>
+            Stream: <span class="text-amber-400">WS /ws/events (event_inserted)</span> &bull; <span class="text-cyan-300">GET /api/v1/stations/{id}/events</span>
           </div>
         </div>
       </div>
@@ -213,16 +197,16 @@ const hardwareBom = [
 
     <!-- Table 3.6: Cloud Microservice Stack -->
     <div class="bg-slate-900/90 rounded-2xl border border-slate-800 p-5 shadow-xl">
-      <h3 class="text-sm font-bold text-white mb-3">Table 3.6: Cloud Service Stack & Container Allocation</h3>
+      <h3 class="text-sm font-bold text-white mb-3">{{ $t('architecture.stackTitle') }}</h3>
       
       <div class="overflow-x-auto">
         <table class="w-full text-left text-xs text-slate-300">
           <thead class="bg-slate-950 text-slate-400 uppercase text-[10px] tracking-wider border-b border-slate-800 font-mono">
             <tr>
-              <th class="py-2.5 px-3">Service Role</th>
-              <th class="py-2.5 px-3">Base Environment</th>
-              <th class="py-2.5 px-3">Exposed Port</th>
-              <th class="py-2.5 px-3">Role & Functionality</th>
+              <th class="py-2.5 px-3">{{ $t('architecture.colServiceRole') }}</th>
+              <th class="py-2.5 px-3">{{ $t('architecture.colBaseEnv') }}</th>
+              <th class="py-2.5 px-3">{{ $t('architecture.colPort') }}</th>
+              <th class="py-2.5 px-3">{{ $t('architecture.colRoleFunc') }}</th>
             </tr>
           </thead>
           <tbody class="divide-y divide-slate-800">
@@ -240,9 +224,9 @@ const hardwareBom = [
     <!-- Hardware Bill of Materials & Budget Compliance -->
     <div class="bg-slate-900/90 rounded-2xl border border-slate-800 p-5 shadow-xl">
       <div class="flex items-center justify-between mb-3">
-        <h3 class="text-sm font-bold text-white">Pilot Hardware Bill of Materials (BOM)</h3>
+        <h3 class="text-sm font-bold text-white">{{ $t('architecture.bomTitle') }}</h3>
         <span class="text-xs px-2.5 py-0.5 rounded-full font-bold bg-emerald-950 text-emerald-300 border border-emerald-800">
-          Budget Compliance: ~RM10,480 Industry Allocation
+          {{ $t('architecture.bomBudget') }}
         </span>
       </div>
 

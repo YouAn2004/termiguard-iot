@@ -4,7 +4,20 @@ import type { StationInfo, StationEvent, Station, AlertEvent, SystemStatus, Veri
 
 const USE_MOCK = import.meta.env.VITE_USE_MOCK === 'true'
 const API_BASE = import.meta.env.VITE_API_BASE || 'http://localhost:8080/api/v1'
-const WS_BASE = import.meta.env.VITE_WS_BASE || 'ws://localhost:8080/ws/events'
+
+function resolveWsBase(): string {
+  const configured = import.meta.env.VITE_WS_BASE
+  if (configured && configured !== 'auto') {
+    return configured
+  }
+  if (configured === 'auto' || API_BASE.startsWith('/')) {
+    const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:'
+    return `${protocol}//${window.location.host}/ws/events`
+  }
+  return 'ws://localhost:8080/ws/events'
+}
+
+const WS_BASE = resolveWsBase()
 
 // Real WebSocket connection state
 let realSocket: WebSocket | null = null

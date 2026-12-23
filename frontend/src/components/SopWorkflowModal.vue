@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref, computed } from 'vue'
 import type { AlertEvent, SopStage } from '@/types'
+import { useI18n } from '@/i18n'
 import {
   X,
   ShieldAlert,
@@ -8,7 +9,6 @@ import {
   FlaskConical,
   CheckCircle2,
   Calendar,
-  AlertTriangle,
   FileCheck
 } from '@lucide/vue'
 
@@ -25,6 +25,8 @@ const emit = defineEmits<{
     payload: { notes: string; technician?: string; toxicantBatch?: string }
   }): void
 }>()
+
+const { translateLevel } = useI18n()
 
 const currentAction = ref<'verify' | 'treat' | 'resolve' | 'mark_false_alarm'>('verify')
 const notes = ref('')
@@ -65,12 +67,12 @@ function submitAction(actionType: 'verify' | 'treat' | 'resolve' | 'mark_false_a
           </div>
           <div>
             <div class="flex items-center gap-2">
-              <h3 class="font-bold text-white text-base">Standard Operating Procedure (SOP)</h3>
+              <h3 class="font-bold text-white text-base">{{ $t('sopModal.title') }}</h3>
               <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-slate-800 text-slate-300 font-bold">
                 {{ alert.id }}
               </span>
             </div>
-            <p class="text-xs text-slate-400">Response Pipeline: Verify &rarr; Treat &rarr; Monitor</p>
+            <p class="text-xs text-slate-400">{{ $t('sopModal.subtitle') }}</p>
           </div>
         </div>
 
@@ -83,13 +85,13 @@ function submitAction(actionType: 'verify' | 'treat' | 'resolve' | 'mark_false_a
       <div class="bg-slate-950/80 p-4 border-b border-slate-800/80 text-xs">
         <div class="flex items-center justify-between mb-2">
           <div class="font-semibold text-white flex items-center gap-2">
-            <span>Station: <strong class="text-emerald-400">{{ alert.stationName }} ({{ alert.code }})</strong></span>
+            <span>{{ $t('sopModal.stationPrefix') }} <strong class="text-emerald-400">{{ alert.stationName }} ({{ alert.code }})</strong></span>
           </div>
           <span
             class="px-2.5 py-0.5 rounded-full font-bold text-[10px] uppercase tracking-wider"
             :class="alert.confidenceTier === 'High' ? 'bg-rose-500/20 text-rose-300 border border-rose-500/40' : 'bg-amber-500/20 text-amber-300 border border-amber-500/40'"
           >
-            {{ alert.confidenceTier }} Confidence Tier
+            {{ $t('dashboard.confidenceTier', { tier: translateLevel(alert.confidenceTier) }) }}
           </span>
         </div>
         <p class="text-slate-300 text-[11px] leading-relaxed">{{ alert.summary }}</p>
@@ -106,7 +108,7 @@ function submitAction(actionType: 'verify' | 'treat' | 'resolve' | 'mark_false_a
             >
               <Search :size="16" />
             </div>
-            <span class="text-[10px] font-semibold text-slate-300">1. Verify</span>
+            <span class="text-[10px] font-semibold text-slate-300">{{ $t('sopModal.step1') }}</span>
           </div>
 
           <div class="flex-1 h-0.5 mx-2" :class="activeStepIndex >= 1 ? 'bg-amber-500' : 'bg-slate-800'"></div>
@@ -119,7 +121,7 @@ function submitAction(actionType: 'verify' | 'treat' | 'resolve' | 'mark_false_a
             >
               <FlaskConical :size="16" />
             </div>
-            <span class="text-[10px] font-semibold text-slate-300">2. Treat</span>
+            <span class="text-[10px] font-semibold text-slate-300">{{ $t('sopModal.step2') }}</span>
           </div>
 
           <div class="flex-1 h-0.5 mx-2" :class="activeStepIndex >= 2 ? 'bg-rose-500' : 'bg-slate-800'"></div>
@@ -132,7 +134,7 @@ function submitAction(actionType: 'verify' | 'treat' | 'resolve' | 'mark_false_a
             >
               <Calendar :size="16" />
             </div>
-            <span class="text-[10px] font-semibold text-slate-300">3. Monitor (~40d)</span>
+            <span class="text-[10px] font-semibold text-slate-300">{{ $t('sopModal.step3') }}</span>
           </div>
 
           <div class="flex-1 h-0.5 mx-2" :class="activeStepIndex >= 3 ? 'bg-emerald-500' : 'bg-slate-800'"></div>
@@ -145,7 +147,7 @@ function submitAction(actionType: 'verify' | 'treat' | 'resolve' | 'mark_false_a
             >
               <CheckCircle2 :size="16" />
             </div>
-            <span class="text-[10px] font-semibold text-slate-300">4. Resolved</span>
+            <span class="text-[10px] font-semibold text-slate-300">{{ $t('sopModal.step4') }}</span>
           </div>
         </div>
       </div>
@@ -153,7 +155,7 @@ function submitAction(actionType: 'verify' | 'treat' | 'resolve' | 'mark_false_a
       <!-- Action Panel based on Current SOP Stage -->
       <div class="p-6 space-y-4 text-xs">
         <div>
-          <label class="block text-slate-300 font-semibold mb-1">Technician / Inspector Name</label>
+          <label class="block text-slate-300 font-semibold mb-1">{{ $t('sopModal.technicianLabel') }}</label>
           <input
             v-model="technician"
             type="text"
@@ -164,32 +166,32 @@ function submitAction(actionType: 'verify' | 'treat' | 'resolve' | 'mark_false_a
         <!-- STAGE 1: VERIFY -->
         <div v-if="alert.sopStage === 'verify'" class="space-y-4">
           <div class="p-3 bg-amber-500/10 border border-amber-500/20 rounded-xl text-amber-300">
-            <strong>Stage 1 Protocol:</strong> Inspect surrounding root flare and physical slotted bait housing. Check for subterranean termite mud tubes or soldier activity.
+            <strong>{{ $t('sopModal.stage1Protocol') }}</strong> {{ $t('sopModal.stage1Desc') }}
             <div class="mt-1 text-[11px] text-slate-300">
-              ⚡ <em>Submitting verification automatically retro-labels the station's past 7 days of telemetry for model evaluation metrics.</em>
+              <em>{{ $t('sopModal.stage1Retro') }}</em>
             </div>
           </div>
 
           <div v-if="currentAction === 'mark_false_alarm'" class="space-y-2 p-3 bg-rose-950/30 border border-rose-800/40 rounded-xl">
-            <label class="block text-rose-300 font-semibold text-xs">Probable False Alarm Root Cause (FP)</label>
+            <label class="block text-rose-300 font-semibold text-xs">{{ $t('sopModal.fpCauseLabel') }}</label>
             <select
               v-model="notes"
               class="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-white outline-none focus:border-rose-500"
             >
-              <option value="Rainstorm moisture surge & acoustic rain reverberation">Heavy Monsoon Rainstorm Surge (Moisture Spike)</option>
-              <option value="Harmless black ant colony nesting in soil surface">Non-Termite Insects / Ant Colony Presence</option>
-              <option value="Farm machinery & tractor vibration nearby">Farm Tractor / Heavy Machinery Ground Vibration</option>
-              <option value="Temporary branch drop / physical disturbance">Animal / Foot Traffic Physical Impact</option>
-              <option value="Moisture sensor baseline drift">Sensor Drift / Hardware Calibration Artifact</option>
+              <option value="Rainstorm moisture surge & acoustic rain reverberation">{{ $t('sopModal.fpCause1') }}</option>
+              <option value="Harmless black ant colony nesting in soil surface">{{ $t('sopModal.fpCause2') }}</option>
+              <option value="Farm machinery & tractor vibration nearby">{{ $t('sopModal.fpCause3') }}</option>
+              <option value="Temporary branch drop / physical disturbance">{{ $t('sopModal.fpCause4') }}</option>
+              <option value="Moisture sensor baseline drift">{{ $t('sopModal.fpCause5') }}</option>
             </select>
           </div>
 
           <div>
-            <label class="block text-slate-300 font-semibold mb-1">Field Inspection Observations / Notes</label>
+            <label class="block text-slate-300 font-semibold mb-1">{{ $t('sopModal.notesLabel') }}</label>
             <textarea
               v-model="notes"
               rows="3"
-              placeholder="e.g. Confirmed active Coptotermes worker gallery penetrating into slotted chamber at 30cm depth."
+              :placeholder="$t('sopModal.notesPlaceholder')"
               class="w-full bg-slate-950 border border-slate-800 rounded-lg p-3 text-white outline-none focus:border-amber-500"
             ></textarea>
           </div>
@@ -200,14 +202,14 @@ function submitAction(actionType: 'verify' | 'treat' | 'resolve' | 'mark_false_a
               @click="currentAction = 'mark_false_alarm'"
               class="px-3.5 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-rose-300 border border-rose-900/40 font-semibold transition flex items-center gap-1.5"
             >
-              <span>Flag False Positive (FP)</span>
+              <span>{{ $t('sopModal.flagFpBtn') }}</span>
             </button>
             <button
               v-else
               @click="submitAction('mark_false_alarm')"
               class="px-3.5 py-2 rounded-lg bg-rose-700 hover:bg-rose-600 text-white font-bold transition flex items-center gap-1.5"
             >
-              <span>Confirm False Positive &rarr; Clear Alert</span>
+              <span>{{ $t('sopModal.confirmFpBtn') }}</span>
             </button>
 
             <button
@@ -215,7 +217,7 @@ function submitAction(actionType: 'verify' | 'treat' | 'resolve' | 'mark_false_a
               class="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold flex items-center gap-1.5 transition shadow-lg shadow-emerald-900/50"
             >
               <FileCheck :size="15" />
-              <span>Confirm Active Infestation (TP) &rarr; Treat</span>
+              <span>{{ $t('sopModal.confirmTpBtn') }}</span>
             </button>
           </div>
         </div>
@@ -223,11 +225,11 @@ function submitAction(actionType: 'verify' | 'treat' | 'resolve' | 'mark_false_a
         <!-- STAGE 2: TREAT -->
         <div v-else-if="alert.sopStage === 'treat'" class="space-y-4">
           <div class="p-3 bg-rose-500/10 border border-rose-500/20 rounded-xl text-rose-300">
-            <strong>Stage 2 Protocol:</strong> Introduce cellulose-based attractant and Chitin Synthesis Inhibitor (CSI) toxicant into the underground bait station chamber.
+            <strong>{{ $t('sopModal.stage2Protocol') }}</strong> {{ $t('sopModal.stage2Desc') }}
           </div>
 
           <div>
-            <label class="block text-slate-300 font-semibold mb-1">Toxicant Batch ID</label>
+            <label class="block text-slate-300 font-semibold mb-1">{{ $t('sopModal.batchIdLabel') }}</label>
             <input
               v-model="toxicantBatch"
               type="text"
@@ -236,11 +238,11 @@ function submitAction(actionType: 'verify' | 'treat' | 'resolve' | 'mark_false_a
           </div>
 
           <div>
-            <label class="block text-slate-300 font-semibold mb-1">Treatment Placement Log</label>
+            <label class="block text-slate-300 font-semibold mb-1">{{ $t('sopModal.placementLogLabel') }}</label>
             <textarea
               v-model="notes"
               rows="2"
-              placeholder="e.g. CSI Bait Matrix (120g) inserted into chamber. Sealed cap re-tightened."
+              :placeholder="$t('sopModal.placementPlaceholder')"
               class="w-full bg-slate-950 border border-slate-800 rounded-lg p-3 text-white outline-none focus:border-rose-500"
             ></textarea>
           </div>
@@ -251,7 +253,7 @@ function submitAction(actionType: 'verify' | 'treat' | 'resolve' | 'mark_false_a
               class="px-4 py-2 rounded-lg bg-rose-600 hover:bg-rose-500 text-white font-bold flex items-center gap-1.5 transition shadow-lg shadow-rose-950/50"
             >
               <FlaskConical :size="15" />
-              <span>Record Bait Placement &rarr; Begin 40-Day Elimination Monitor</span>
+              <span>{{ $t('sopModal.recordBaitBtn') }}</span>
             </button>
           </div>
         </div>
@@ -259,21 +261,21 @@ function submitAction(actionType: 'verify' | 'treat' | 'resolve' | 'mark_false_a
         <!-- STAGE 3: MONITOR -->
         <div v-else-if="alert.sopStage === 'monitor'" class="space-y-4">
           <div class="p-3 bg-cyan-500/10 border border-cyan-500/20 rounded-xl text-cyan-300">
-            <strong>Stage 3 Protocol:</strong> Continuous autonomous monitoring under routine heartbeat schedule. Chitin inhibitor bait requires ~39.7 ± 2.5 days for complete trophallaxis colony collapse.
+            <strong>{{ $t('sopModal.stage3Protocol') }}</strong> {{ $t('sopModal.stage3Desc') }}
           </div>
 
           <div class="bg-slate-950 p-3 rounded-xl border border-slate-800 text-[11px] text-slate-300 space-y-1">
-            <div>Verification Date: <strong class="text-slate-100">{{ alert.verificationDate || 'N/A' }}</strong></div>
-            <div>Treatment Date: <strong class="text-slate-100">{{ alert.treatmentDate || 'N/A' }}</strong></div>
-            <div>Toxicant Batch: <strong class="text-rose-400 font-mono">{{ alert.toxicantBatch || 'N/A' }}</strong></div>
+            <div>{{ $t('sopModal.verificationDate') }} <strong class="text-slate-100">{{ alert.verificationDate || $t('common.na') }}</strong></div>
+            <div>{{ $t('sopModal.treatmentDate') }} <strong class="text-slate-100">{{ alert.treatmentDate || $t('common.na') }}</strong></div>
+            <div>{{ $t('sopModal.toxicantBatch') }} <strong class="text-rose-400 font-mono">{{ alert.toxicantBatch || $t('common.na') }}</strong></div>
           </div>
 
           <div>
-            <label class="block text-slate-300 font-semibold mb-1">Final Resolution Notes</label>
+            <label class="block text-slate-300 font-semibold mb-1">{{ $t('sopModal.resolutionNotesLabel') }}</label>
             <textarea
               v-model="notes"
               rows="2"
-              placeholder="e.g. Sub-surface vibration scores sustained below Safe baseline for 14 consecutive days. Infestation fully cleared."
+              :placeholder="$t('sopModal.resolutionPlaceholder')"
               class="w-full bg-slate-950 border border-slate-800 rounded-lg p-3 text-white outline-none focus:border-emerald-500"
             ></textarea>
           </div>
@@ -284,7 +286,7 @@ function submitAction(actionType: 'verify' | 'treat' | 'resolve' | 'mark_false_a
               class="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold flex items-center gap-1.5 transition shadow-lg shadow-emerald-950/50"
             >
               <CheckCircle2 :size="15" />
-              <span>Mark Termite Infestation Resolved</span>
+              <span>{{ $t('sopModal.markResolvedBtn') }}</span>
             </button>
           </div>
         </div>
@@ -292,9 +294,9 @@ function submitAction(actionType: 'verify' | 'treat' | 'resolve' | 'mark_false_a
         <!-- CLOSED / RESOLVED -->
         <div v-else class="text-center py-4 text-emerald-400 space-y-2">
           <CheckCircle2 :size="32" class="mx-auto" />
-          <h4 class="font-bold text-sm text-white">Alert Protocol Successfully Closed</h4>
+          <h4 class="font-bold text-sm text-white">{{ $t('sopModal.closedTitle') }}</h4>
           <p class="text-xs text-slate-400 max-w-sm mx-auto">
-            This alert has been verified, treated, and confirmed resolved. Ground telemetry has returned to Safe baseline.
+            {{ $t('sopModal.closedDesc') }}
           </p>
         </div>
       </div>

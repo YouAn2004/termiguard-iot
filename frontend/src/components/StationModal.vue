@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref, watch } from 'vue'
 import type { Station, StationInfo } from '@/types'
-import { X, Save, MapPin, Database, Trees, Radio, Info } from '@lucide/vue'
+import { X, Save, Database, Radio } from '@lucide/vue'
 
 const props = defineProps<{
   isOpen: boolean
@@ -91,9 +91,9 @@ function handleSubmit() {
           <Database :size="18" class="text-emerald-400" />
           <div>
             <h3 class="font-bold text-white text-base">
-              {{ stationToEdit?.isProfileComplete === false ? 'Complete New Station Profile' : stationToEdit ? 'Modify Station Information Table' : 'Add to Station Information Table' }}
+              {{ stationToEdit?.isProfileComplete === false ? $t('stationModal.completeNewTitle') : stationToEdit ? $t('stationModal.modifyTitle') : $t('stationModal.addTitle') }}
             </h3>
-            <p class="text-[11px] text-slate-400">Database Table: stations &bull; Unified station_id</p>
+            <p class="text-[11px] text-slate-400">{{ $t('stationModal.subtitle') }}</p>
           </div>
         </div>
         <button @click="emit('close')" class="text-slate-400 hover:text-white p-1 rounded-lg">
@@ -109,16 +109,16 @@ function handleSubmit() {
             <Radio :size="16" class="animate-pulse" />
           </div>
           <div>
-            <span class="font-bold text-white block mb-0.5">Auto-Registered from Initial Telemetry Stream</span>
+            <span class="font-bold text-white block mb-0.5">{{ $t('stationModal.autoRegTitle') }}</span>
             <span class="leading-relaxed text-[11px] text-slate-300">
-              Station <strong class="text-white">{{ form.code }}</strong> transmitted its initial packet and joined the network. Telemetry &amp; Threat Index monitoring are already live. Key in the field assignment details to complete its profile.
+              {{ $t('stationModal.autoRegDesc', { code: form.code }) }}
             </span>
           </div>
         </div>
 
         <div class="grid grid-cols-2 gap-4">
           <div>
-            <label class="block text-slate-300 font-semibold mb-1">Station ID (station_id)</label>
+            <label class="block text-slate-300 font-semibold mb-1">{{ $t('stationModal.stationId') }}</label>
             <input
               v-model="form.code"
               type="text"
@@ -131,41 +131,41 @@ function handleSubmit() {
           </div>
 
           <div>
-            <label class="block text-slate-300 font-semibold mb-1">Station Type (station_type)</label>
+            <label class="block text-slate-300 font-semibold mb-1">{{ $t('stationModal.stationType') }}</label>
             <select
               v-model="form.type"
               class="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-white focus:border-emerald-500 outline-none"
             >
-              <option value="peripheral">Peripheral (SX1262 LoRa Relay)</option>
-              <option value="master">Master Hub (LoRaWAN + Solar)</option>
+              <option value="peripheral">{{ $t('stationModal.typePeripheral') }}</option>
+              <option value="master">{{ $t('stationModal.typeMaster') }}</option>
             </select>
           </div>
         </div>
 
         <div>
-          <label class="block text-slate-300 font-semibold mb-1">Station Name</label>
+          <label class="block text-slate-300 font-semibold mb-1">{{ $t('stationModal.stationName') }}</label>
           <input
             v-model="form.name"
             type="text"
             required
             class="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-white focus:border-emerald-500 outline-none"
-            placeholder="e.g. West Buffer Row Station"
+            :placeholder="$t('stationModal.stationNamePlaceholder')"
           />
         </div>
 
         <div>
-          <label class="block text-slate-300 font-semibold mb-1">Station Description (description)</label>
+          <label class="block text-slate-300 font-semibold mb-1">{{ $t('stationModal.description') }}</label>
           <textarea
             v-model="form.description"
             rows="2"
             class="w-full bg-slate-950 border border-slate-800 rounded-lg p-2.5 text-white focus:border-emerald-500 outline-none"
-            placeholder="e.g. Positioned near Paulownia tree PW-RMB-0130 root system for subterranean acoustic monitoring."
+            :placeholder="$t('stationModal.descriptionPlaceholder')"
           ></textarea>
         </div>
 
         <div class="grid grid-cols-2 gap-4">
           <div>
-            <label class="block text-slate-300 font-semibold mb-1">Monitored Tree Tag (tree_tag)</label>
+            <label class="block text-slate-300 font-semibold mb-1">{{ $t('stationModal.treeTag') }}</label>
             <input
               v-model="form.treeTag"
               type="text"
@@ -176,13 +176,13 @@ function handleSubmit() {
           </div>
 
           <div>
-            <label class="block text-slate-300 font-semibold mb-1">Plantation Zone (plantation_zone)</label>
+            <label class="block text-slate-300 font-semibold mb-1">{{ $t('stationModal.plantationZone') }}</label>
             <input
               v-model="form.plantationZone"
               type="text"
               required
               class="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-white focus:border-emerald-500 outline-none"
-              placeholder="Zone E - West Border"
+              :placeholder="$t('stationModal.zonePlaceholder')"
             />
           </div>
         </div>
@@ -190,7 +190,7 @@ function handleSubmit() {
         <!-- Coordinates (lat, lng) -->
         <div class="grid grid-cols-2 gap-4 bg-slate-950/60 p-3 rounded-xl border border-slate-800">
           <div>
-            <label class="block text-slate-400 font-medium mb-1">Latitude (coordinates[0])</label>
+            <label class="block text-slate-400 font-medium mb-1">{{ $t('stationModal.latitude') }}</label>
             <input
               v-model="form.lat"
               type="number"
@@ -201,7 +201,7 @@ function handleSubmit() {
           </div>
 
           <div>
-            <label class="block text-slate-400 font-medium mb-1">Longitude (coordinates[1])</label>
+            <label class="block text-slate-400 font-medium mb-1">{{ $t('stationModal.longitude') }}</label>
             <input
               v-model="form.lng"
               type="number"
@@ -219,14 +219,14 @@ function handleSubmit() {
             @click="emit('close')"
             class="px-4 py-2 rounded-lg bg-slate-800 text-slate-300 hover:bg-slate-700 font-semibold transition"
           >
-            Cancel
+            {{ $t('common.cancel') }}
           </button>
           <button
             type="submit"
             class="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-semibold flex items-center gap-1.5 transition shadow-lg shadow-emerald-950/50"
           >
             <Save :size="14" />
-            <span>Save to Station Information Table</span>
+            <span>{{ $t('stationModal.saveBtn') }}</span>
           </button>
         </div>
       </form>

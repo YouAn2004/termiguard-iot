@@ -26,15 +26,15 @@ onMounted(async () => {
       <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
         <div class="flex items-center gap-2">
           <Trees :size="15" class="text-emerald-500" />
-          <span class="text-slate-400 font-medium">Paulownia Afforestation Early-Warning Pilot</span>
+          <span class="text-slate-400 font-medium">{{ $t('app.footerPilot') }}</span>
           <span>&bull;</span>
-          <span>Green Afforestation International Network (Revongen)</span>
+          <span>{{ $t('app.footerOrg') }}</span>
         </div>
 
         <div class="flex items-center gap-4 text-[11px]">
-          <span>Integrated Design Project (IDP) 2026</span>
+          <span>{{ $t('app.footerProject') }}</span>
           <span>&bull;</span>
-          <span class="text-emerald-400 font-mono">SX1262 LoRa Relay &bull; FastAPI CNN-LSTM &bull; Vue 3</span>
+          <span class="text-emerald-400 font-mono">{{ $t('app.footerStack') }}</span>
         </div>
       </div>
     </footer>

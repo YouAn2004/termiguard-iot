@@ -2,6 +2,7 @@
 import { computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { usePlantationStore } from '@/stores/plantationStore'
+import { useI18n, type LocaleCode } from '@/i18n'
 import {
   Trees,
   Activity,
@@ -12,21 +13,29 @@ import {
   Radio,
   Wifi,
   Bug,
-  History
+  History,
+  Globe
 } from '@lucide/vue'
 
 const store = usePlantationStore()
 const route = useRoute()
 const router = useRouter()
+const { locale, setLocale, t } = useI18n()
 
-const navItems = [
-  { name: 'Dashboard Overview', path: '/', icon: Activity },
-  { name: 'Plantation GIS Map', path: '/stations', icon: MapPin },
-  { name: 'Telemetry Events', path: '/events', icon: History },
-  { name: 'Response SOP & Alerts', path: '/alerts', icon: AlertTriangle, badge: true },
-  { name: 'Predictive Analytics', path: '/analytics', icon: Cpu },
-  { name: 'System Architecture', path: '/architecture', icon: Layers },
+const languageOptions: { code: LocaleCode; short: string; label: string }[] = [
+  { code: 'en', short: 'EN', label: 'English' },
+  { code: 'zh', short: '中文', label: '中文' },
+  { code: 'ms', short: 'BM', label: 'Bahasa Melayu' }
 ]
+
+const navItems = computed(() => [
+  { name: t('nav.dashboard'), path: '/', icon: Activity },
+  { name: t('nav.stations'), path: '/stations', icon: MapPin },
+  { name: t('nav.events'), path: '/events', icon: History },
+  { name: t('nav.alerts'), path: '/alerts', icon: AlertTriangle, badge: true },
+  { name: t('nav.analytics'), path: '/analytics', icon: Cpu },
+  { name: t('nav.architecture'), path: '/architecture', icon: Layers }
+])
 
 const activeAlertCount = computed(() => store.activeAlerts.length)
 </script>
@@ -38,36 +47,61 @@ const activeAlertCount = computed(() => store.activeAlerts.length)
       <div class="flex items-center gap-3">
         <span class="inline-flex items-center gap-1.5 text-emerald-400 font-medium">
           <Trees :size="13" />
-          Rembau Farm Paulownia Block
+          {{ $t('nav.farmBlock') }}
         </span>
         <span class="text-slate-600">|</span>
-        <span class="text-slate-300">Cadence: <strong>15m Sample &bull; 24h Daily Keepalive</strong></span>
+        <span class="text-slate-300">{{ $t('nav.cadenceLabel') }} <strong>{{ $t('nav.cadenceValue') }}</strong></span>
       </div>
 
-      <div class="flex items-center gap-4">
+      <div class="flex flex-wrap items-center gap-3 md:gap-4">
         <!-- Cadence state -->
         <div class="flex items-center gap-2 text-[11px]">
           <span class="px-2 py-0.5 rounded bg-indigo-950 text-indigo-300 border border-indigo-800 font-mono">
-            {{ store.dormantStationsCount }} Asleep (24h)
+            {{ $t('nav.asleepCount', { count: store.dormantStationsCount }) }}
           </span>
           <span class="px-2 py-0.5 rounded bg-amber-950 text-amber-300 border border-amber-800 font-mono">
-            {{ store.triggeredStationsCount }} Active (15m)
+            {{ $t('nav.activeCount', { count: store.triggeredStationsCount }) }}
           </span>
         </div>
 
         <!-- Gateway status -->
         <div class="flex items-center gap-1.5">
           <Radio :size="12" class="text-emerald-400" />
-          <span>Gateway: <strong class="text-emerald-300">5G Online</strong></span>
+          <span>{{ $t('nav.gatewayLabel') }} <strong class="text-emerald-300">{{ $t('nav.gatewayStatus') }}</strong></span>
         </div>
 
         <!-- WebSocket Status -->
         <div class="flex items-center gap-1.5">
           <Wifi :size="12" class="text-cyan-400" />
-          <span>WebSocket: <strong class="text-cyan-300">Listening</strong></span>
+          <span>{{ $t('nav.wsLabel') }} <strong class="text-cyan-300">{{ $t('nav.wsStatus') }}</strong></span>
         </div>
 
-        <span class="text-slate-500 text-[11px]">Sync: {{ store.lastSyncTime }}</span>
+        <span class="text-slate-500 text-[11px]">{{ $t('nav.syncLabel') }} {{ store.lastSyncTime }}</span>
+
+        <!-- Language Switcher -->
+        <div
+          class="flex items-center gap-1 pl-2 border-l border-slate-800"
+          :title="$t('lang.label')"
+        >
+          <Globe :size="13" class="text-emerald-400 mr-0.5" />
+          <div class="flex items-center bg-slate-900 rounded-lg p-0.5 border border-slate-800">
+            <button
+              v-for="opt in languageOptions"
+              :key="opt.code"
+              type="button"
+              @click="setLocale(opt.code)"
+              :title="opt.label"
+              class="px-2 py-0.5 rounded-md text-[11px] font-semibold transition-all cursor-pointer"
+              :class="[
+                locale === opt.code
+                  ? 'bg-emerald-600 text-white shadow-sm'
+                  : 'text-slate-400 hover:text-white hover:bg-slate-800/70'
+              ]"
+            >
+              {{ opt.short }}
+            </button>
+          </div>
+        </div>
       </div>
     </div>
 
@@ -82,10 +116,10 @@ const activeAlertCount = computed(() => store.activeAlerts.length)
           <div class="flex items-center gap-2">
             <span class="font-extrabold text-base tracking-wide text-white">TERMA-GUARD<span class="text-emerald-400">.AI</span></span>
             <span class="text-[10px] font-semibold uppercase tracking-wider px-1.5 py-0.5 rounded bg-emerald-950 text-emerald-300 border border-emerald-800">
-              Low-Power IoT
+              {{ $t('nav.lowPowerBadge') }}
             </span>
           </div>
-          <p class="text-[11px] text-slate-400 font-normal">Underground Termite Early-Warning & Moisture-Gated Detection</p>
+          <p class="text-[11px] text-slate-400 font-normal">{{ $t('nav.subtitle') }}</p>
         </div>
       </div>
 

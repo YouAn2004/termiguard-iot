@@ -5,9 +5,9 @@ spring:
   application:
     name: termiguard-backend
   datasource:
-    url: jdbc:mysql://localhost:3306/termiguard_db?useUnicode=true&characterEncoding=UTF-8&useSSL=false&serverTimezone=Asia/Kuala_Lumpur&allowPublicKeyRetrieval=true
-    username: root
-    password: 1121
+    url: ${SPRING_DATASOURCE_URL:jdbc:mysql://${DB_HOST:localhost}:${DB_PORT:3306}/${DB_NAME:termiguard_db}?useUnicode=true&characterEncoding=UTF-8&useSSL=false&serverTimezone=Asia/Kuala_Lumpur&allowPublicKeyRetrieval=true}
+    username: ${SPRING_DATASOURCE_USERNAME:root}
+    password: ${SPRING_DATASOURCE_PASSWORD:1121}
     driver-class-name: com.mysql.cj.jdbc.Driver
     hikari:
       maximum-pool-size: 10
@@ -34,6 +34,6 @@ logging:
 
 termiguard:
   ml-service:
-    url: http://localhost:5000
+    url: ${TERMIGUARD_ML_SERVICE_URL:http://localhost:5000}
     connect-timeout-ms: 1200
     read-timeout-ms: 2000

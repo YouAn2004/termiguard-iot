@@ -1,21 +1,18 @@
 <script setup lang="ts">
 import { ref, computed, watch } from 'vue'
 import { usePlantationStore } from '@/stores/plantationStore'
-import { formatCleanTimeAgo } from '@/mocks/mockData'
-import type { Station, CaseStatus } from '@/types'
+import { useI18n } from '@/i18n'
+import type { CaseStatus } from '@/types'
 import {
   X,
   ClipboardCheck,
   AlertTriangle,
   CheckCircle2,
   ShieldAlert,
-  Search,
   UserCheck,
-  Calendar,
   Sparkles,
   FlaskConical,
   Clock,
-  ArrowRight,
   Info,
   Check,
   Ban
@@ -33,6 +30,7 @@ const emit = defineEmits<{
 }>()
 
 const store = usePlantationStore()
+const { t, translateLevel, translateWindowSummary, formatCleanTimeAgo } = useI18n()
 
 const selectedStationId = ref<string>('')
 const reportFinding = ref<'termites_present' | 'clean_no_termites'>('termites_present')
@@ -162,9 +160,14 @@ async function handleCreateCase() {
     feedbackType.value = 'success'
     const generatedCaseId = res?.caseRecord?.id || 'CASE'
     if (reportFinding.value === 'termites_present') {
-      feedbackMessage.value = `Verification Case ${generatedCaseId} generated! ${res?.stats?.labeledCount || 0} events retroactively labeled. Treatment SOP initiated.`
+      feedbackMessage.value = t('verificationModal.feedbackCaseCreated', {
+        id: generatedCaseId,
+        count: res?.stats?.labeledCount || 0
+      })
     } else {
-      feedbackMessage.value = `Inspection recorded as Clean! Station returned to normal operation. ${res?.stats?.labeledCount || 0} events labeled as True Negatives (TN).`
+      feedbackMessage.value = t('verificationModal.feedbackCleanRecorded', {
+        count: res?.stats?.labeledCount || 0
+      })
     }
 
     emit('verified', { stationId: selectedStationId.value, case: res?.caseRecord })
@@ -173,7 +176,7 @@ async function handleCreateCase() {
     }, 1400)
   } catch (err: any) {
     feedbackType.value = 'error'
-    feedbackMessage.value = `Error: ${err.message || 'Operation failed'}`
+    feedbackMessage.value = t('verificationModal.feedbackError', { msg: err.message || 'Operation failed' })
   } finally {
     isSubmitting.value = false
   }
@@ -211,11 +214,14 @@ async function handleTransitionCase(nextStatus: CaseStatus) {
 
     feedbackType.value = 'success'
     if (nextStatus === 'treatment_start') {
-      feedbackMessage.value = `Case ${targetCaseId} advanced to Treatment Start! Toxicant batch ${toxicantBatch.value} logged.`
+      feedbackMessage.value = t('verificationModal.feedbackTreatmentStarted', {
+        id: targetCaseId,
+        batch: toxicantBatch.value
+      })
     } else if (nextStatus === 'monitor') {
-      feedbackMessage.value = `Case ${targetCaseId} advanced to 40-Day Monitoring Phase!`
+      feedbackMessage.value = t('verificationModal.feedbackMonitorStarted', { id: targetCaseId })
     } else if (nextStatus === 'cleared') {
-      feedbackMessage.value = `Case ${targetCaseId} successfully Cleared! Station returned to normal operation (Verified Clean Today).`
+      feedbackMessage.value = t('verificationModal.feedbackCleared', { id: targetCaseId })
     }
 
     emit('verified', { stationId: selectedStationId.value, case: res?.caseRecord })
@@ -224,7 +230,7 @@ async function handleTransitionCase(nextStatus: CaseStatus) {
     }, 1500)
   } catch (err: any) {
     feedbackType.value = 'error'
-    feedbackMessage.value = `Error: ${err.message || 'Transition failed'}`
+    feedbackMessage.value = t('verificationModal.feedbackError', { msg: err.message || 'Transition failed' })
     clearedCaseSnapshot.value = null
   } finally {
     isSubmitting.value = false
@@ -252,7 +258,7 @@ async function handleTerminateCase() {
     })
 
     feedbackType.value = 'success'
-    feedbackMessage.value = `Case ${targetCaseId} has been Terminated. Station returned to baseline operation.`
+    feedbackMessage.value = t('verificationModal.feedbackTerminated', { id: targetCaseId })
 
     emit('verified', { stationId: selectedStationId.value, case: res?.caseRecord })
     setTimeout(() => {
@@ -260,7 +266,7 @@ async function handleTerminateCase() {
     }, 1500)
   } catch (err: any) {
     feedbackType.value = 'error'
-    feedbackMessage.value = `Error: ${err.message || 'Termination failed'}`
+    feedbackMessage.value = t('verificationModal.feedbackError', { msg: err.message || 'Termination failed' })
     clearedCaseSnapshot.value = null
   } finally {
     isSubmitting.value = false
@@ -283,14 +289,14 @@ async function handleTerminateCase() {
           <div>
             <div class="flex items-center gap-2">
               <h3 class="font-bold text-white text-base">
-                {{ showCaseLifecycle ? 'Response Protocol & SOP Case Lifecycle' : 'Field Inspection & Physical Audit' }}
+                {{ showCaseLifecycle ? $t('verificationModal.lifecycleTitle') : $t('verificationModal.auditTitle') }}
               </h3>
               <span v-if="currentCase && showCaseLifecycle" class="text-[10px] font-mono px-2 py-0.5 rounded bg-slate-800 text-amber-300 font-bold border border-slate-700">
                 {{ currentCase.id }}
               </span>
             </div>
             <p class="text-xs text-slate-400">
-              {{ showCaseLifecycle ? 'Standard Operating Procedure: Verify → Treat → Monitor → Clear' : 'Physical Field Inspection & Station Verification' }}
+              {{ showCaseLifecycle ? $t('verificationModal.lifecycleSub') : $t('verificationModal.auditSub') }}
             </p>
           </div>
         </div>
@@ -304,13 +310,13 @@ async function handleTerminateCase() {
       <div class="p-6 space-y-4 text-xs overflow-y-auto">
         <!-- Station Selector -->
         <div>
-          <label class="block text-slate-300 font-semibold mb-1">Target Station</label>
+          <label class="block text-slate-300 font-semibold mb-1">{{ $t('verificationModal.targetStation') }}</label>
           <select
             v-model="selectedStationId"
             class="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-white outline-none focus:border-emerald-500 font-medium"
           >
             <option v-for="st in store.stations" :key="st.id" :value="st.id">
-              {{ st.code }} - {{ st.name }} (ITI: {{ st.threatIndex }}/100, {{ st.threatLevel }})
+              {{ st.code }} - {{ st.name }} (ITI: {{ st.threatIndex }}/100, {{ translateLevel(st.threatLevel) }})
             </option>
           </select>
         </div>
@@ -318,15 +324,15 @@ async function handleTerminateCase() {
         <!-- Current Sensor Diagnostic Context -->
         <div v-if="currentStation" class="bg-slate-950 p-3 rounded-xl border border-slate-800/80 flex items-center justify-between">
           <div>
-            <div class="text-slate-400 text-[11px]">Sensor Calculated Threat Index (Pure & Algorithmic):</div>
+            <div class="text-slate-400 text-[11px]">{{ $t('verificationModal.sensorCalcIti') }}</div>
             <div class="text-white font-mono font-bold text-sm flex items-center gap-2">
               <span>{{ currentStation.threatIndex }}/100</span>
               <span class="text-xs px-2 py-0.2 rounded font-sans uppercase font-bold"
                 :class="currentStation.threatLevel === 'High' ? 'bg-rose-500/20 text-rose-300' : currentStation.threatLevel === 'Medium' ? 'bg-amber-500/20 text-amber-300' : currentStation.threatLevel === 'Low' ? 'bg-blue-500/20 text-blue-300' : 'bg-emerald-500/20 text-emerald-300'">
-                {{ currentStation.threatLevel }} Risk
+                {{ $t('common.riskSuffix', { level: translateLevel(currentStation.threatLevel) }) }}
               </span>
             </div>
-            <div class="text-[10px] text-slate-500">{{ currentStation.windowSummary }}</div>
+            <div class="text-[10px] text-slate-500">{{ translateWindowSummary(currentStation.windowSummary) }}</div>
           </div>
           <div class="text-right">
             <span class="text-[10px] px-2.5 py-1 rounded-full font-bold uppercase tracking-wider border inline-block"
@@ -344,22 +350,22 @@ async function handleTerminateCase() {
                 ✓ {{ formatCleanTimeAgo(currentStation.verifiedCleanAt) }}
               </template>
               <template v-else-if="currentStation.humanVerificationStatus === 'field_verified_infestation' || currentStation.humanVerificationStatus === 'verified_infestation'">
-                ● Infestation Verified
+                ● {{ $t('common.infestationVerified') }}
               </template>
               <template v-else-if="currentStation.humanVerificationStatus === 'treatment_start'">
-                ● In Treatment
+                ● {{ $t('common.inTreatment') }}
               </template>
               <template v-else-if="currentStation.humanVerificationStatus === 'monitor'">
-                ● Monitoring (40d)
+                ● {{ $t('common.monitoring40d') }}
               </template>
               <template v-else-if="currentStation.humanVerificationStatus === 'false_alarm'">
-                ⚠ False Alarm Cleared
+                ⚠ {{ $t('common.falseAlarmCleared') }}
               </template>
               <template v-else-if="currentStation.humanVerificationStatus === 'terminated'">
-                ⊘ Terminated
+                ⊘ {{ $t('common.terminated') }}
               </template>
               <template v-else>
-                Unverified (Pending Audit)
+                {{ $t('common.unverifiedPending') }}
               </template>
             </span>
           </div>
@@ -374,22 +380,22 @@ async function handleTerminateCase() {
             <div class="flex items-center justify-between mb-1">
               <span class="font-bold flex items-center gap-1.5 text-xs text-amber-300">
                 <ShieldAlert :size="14" />
-                Incident Case: {{ currentCase.id }}
+                {{ $t('verificationModal.incidentCase', { id: currentCase.id }) }}
               </span>
               <span class="text-[10px] text-amber-400 font-mono">{{ currentCase.createdAt }}</span>
             </div>
             <p class="text-[11px] text-slate-300">
-              Opened by <strong>{{ currentCase.technician }}</strong>. Finding:
-              <span class="text-rose-400 font-semibold uppercase">Live Termites Confirmed</span>.
+              {{ $t('verificationModal.openedBy') }} <strong>{{ currentCase.technician }}</strong>. {{ $t('verificationModal.findingPrefix') }}
+              <span class="text-rose-400 font-semibold uppercase">{{ $t('verificationModal.liveTermitesConfirmed') }}</span>.
             </p>
             <p class="text-[11px] text-slate-400 italic mt-0.5">"{{ currentCase.initialNotes }}"</p>
           </div>
 
-          <!-- 4-Stage Stepper: Field Verified -> Treatment Start -> Monitor -> Clear -->
+          <!-- 4-Stage Stepper -->
           <div class="p-3 bg-slate-950 rounded-xl border border-slate-800">
-            <div class="text-[11px] font-semibold text-slate-400 mb-2">Response Protocol Pipeline:</div>
+            <div class="text-[11px] font-semibold text-slate-400 mb-2">{{ $t('verificationModal.pipelineTitle') }}</div>
             <div class="grid grid-cols-4 gap-2 relative">
-              <!-- Step 1: Field Verified -->
+              <!-- Step 1 -->
               <div
                 class="p-2 rounded-lg border text-center transition flex flex-col items-center justify-between"
                 :class="currentStageIndex >= 0 ? 'bg-rose-950/40 border-rose-500/50 text-rose-300' : 'bg-slate-900 border-slate-800 text-slate-500'"
@@ -399,11 +405,11 @@ async function handleTerminateCase() {
                   <Check v-if="currentStageIndex > 0" :size="11" />
                   <span v-else>1</span>
                 </div>
-                <div class="font-bold text-[10px] leading-tight">1. Field Verified</div>
-                <div class="text-[9px] text-slate-400 mt-0.5">Termites Found</div>
+                <div class="font-bold text-[10px] leading-tight">{{ $t('alerts.step1Title') }}</div>
+                <div class="text-[9px] text-slate-400 mt-0.5">{{ $t('verificationModal.step1Sub') }}</div>
               </div>
 
-              <!-- Step 2: Treatment Start -->
+              <!-- Step 2 -->
               <div
                 class="p-2 rounded-lg border text-center transition flex flex-col items-center justify-between"
                 :class="currentStageIndex >= 1 ? 'bg-amber-950/40 border-amber-500/50 text-amber-300' : 'bg-slate-900 border-slate-800 text-slate-500'"
@@ -413,11 +419,11 @@ async function handleTerminateCase() {
                   <Check v-if="currentStageIndex > 1" :size="11" />
                   <span v-else>2</span>
                 </div>
-                <div class="font-bold text-[10px] leading-tight">2. Treat Start</div>
-                <div class="text-[9px] text-slate-400 mt-0.5">CSI Bait Matrix</div>
+                <div class="font-bold text-[10px] leading-tight">{{ $t('alerts.step2Title') }}</div>
+                <div class="text-[9px] text-slate-400 mt-0.5">{{ $t('verificationModal.step2Sub') }}</div>
               </div>
 
-              <!-- Step 3: Monitor -->
+              <!-- Step 3 -->
               <div
                 class="p-2 rounded-lg border text-center transition flex flex-col items-center justify-between"
                 :class="currentStageIndex >= 2 ? 'bg-indigo-950/40 border-indigo-500/50 text-indigo-300' : 'bg-slate-900 border-slate-800 text-slate-500'"
@@ -427,11 +433,11 @@ async function handleTerminateCase() {
                   <Check v-if="currentStageIndex > 2" :size="11" />
                   <span v-else>3</span>
                 </div>
-                <div class="font-bold text-[10px] leading-tight">3. Monitor</div>
-                <div class="text-[9px] text-slate-400 mt-0.5">~40d Cycle</div>
+                <div class="font-bold text-[10px] leading-tight">{{ $t('verificationModal.step3Title') }}</div>
+                <div class="text-[9px] text-slate-400 mt-0.5">{{ $t('verificationModal.step3Sub') }}</div>
               </div>
 
-              <!-- Step 4: Cleared -->
+              <!-- Step 4 -->
               <div
                 class="p-2 rounded-lg border text-center transition flex flex-col items-center justify-between"
                 :class="currentStageIndex >= 3 ? 'bg-emerald-950/40 border-emerald-500/50 text-emerald-300 ring-2 ring-emerald-500/30' : 'bg-slate-900 border-slate-800 text-slate-500'"
@@ -441,26 +447,25 @@ async function handleTerminateCase() {
                   <Check v-if="currentStageIndex >= 3" :size="11" />
                   <span v-else>4</span>
                 </div>
-                <div class="font-bold text-[10px] leading-tight">4. Clear</div>
-                <div class="text-[9px] text-slate-400 mt-0.5">Normal Baseline</div>
+                <div class="font-bold text-[10px] leading-tight">{{ $t('verificationModal.step4Title') }}</div>
+                <div class="text-[9px] text-slate-400 mt-0.5">{{ $t('verificationModal.step4Sub') }}</div>
               </div>
             </div>
           </div>
 
-          <!-- Step Progression Form -->
-          <!-- STAGE 1: field_verified_infestation -> Advance to treatment_start -->
+          <!-- STAGE 1 -> treatment_start -->
           <div v-if="currentCase.status === 'field_verified_infestation'" class="space-y-3 bg-slate-950/60 p-4 rounded-xl border border-slate-800">
             <div class="flex items-center gap-2 text-amber-300 font-bold">
               <FlaskConical :size="16" />
-              <span>Step 2 Action: Deploy Termite Toxicant & Start Treatment</span>
+              <span>{{ $t('verificationModal.stage2Header') }}</span>
             </div>
             <p class="text-[11px] text-slate-400 leading-snug">
-              Infestation was physically verified. Record toxicant formulation batch and initiate baiting to suppress the underground colony.
+              {{ $t('verificationModal.stage2Desc') }}
             </p>
 
             <div class="grid grid-cols-2 gap-3">
               <div>
-                <label class="block text-slate-300 font-semibold mb-1 text-[11px]">Toxicant Batch #</label>
+                <label class="block text-slate-300 font-semibold mb-1 text-[11px]">{{ $t('verificationModal.toxicantBatchLabel') }}</label>
                 <input
                   v-model="toxicantBatch"
                   type="text"
@@ -469,7 +474,7 @@ async function handleTerminateCase() {
                 />
               </div>
               <div>
-                <label class="block text-slate-300 font-semibold mb-1 text-[11px]">Technician</label>
+                <label class="block text-slate-300 font-semibold mb-1 text-[11px]">{{ $t('verificationModal.technicianLabel') }}</label>
                 <input
                   v-model="technician"
                   type="text"
@@ -479,11 +484,11 @@ async function handleTerminateCase() {
             </div>
 
             <div>
-              <label class="block text-slate-300 font-semibold mb-1 text-[11px]">Treatment Application Notes</label>
+              <label class="block text-slate-300 font-semibold mb-1 text-[11px]">{{ $t('verificationModal.treatmentNotesLabel') }}</label>
               <textarea
                 v-model="sopNotes"
                 rows="2"
-                placeholder="e.g. Placed 150g hexaflumuron matrix into in-ground chamber. Gallery sealed with bait cap."
+                :placeholder="$t('verificationModal.treatmentNotesPlaceholder')"
                 class="w-full bg-slate-900 border border-slate-800 rounded-lg p-2.5 text-white outline-none focus:border-amber-500"
               ></textarea>
             </div>
@@ -495,30 +500,30 @@ async function handleTerminateCase() {
               class="w-full py-2.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold flex items-center justify-center gap-2 transition shadow-lg shadow-amber-950/40"
             >
               <FlaskConical :size="15" />
-              <span>Deploy Toxicant & Advance to Treatment Phase</span>
+              <span>{{ $t('verificationModal.deployToxicantBtn') }}</span>
             </button>
           </div>
 
-          <!-- STAGE 2: treatment_start -> Advance to monitor -->
+          <!-- STAGE 2 -> monitor -->
           <div v-else-if="currentCase.status === 'treatment_start'" class="space-y-3 bg-slate-950/60 p-4 rounded-xl border border-slate-800">
             <div class="flex items-center gap-2 text-indigo-300 font-bold">
               <Clock :size="16" />
-              <span>Step 3 Action: Initiate 40-Day Elimination Monitoring</span>
+              <span>{{ $t('verificationModal.stage3Header') }}</span>
             </div>
             <div class="p-2.5 bg-slate-900 rounded-lg border border-slate-800 text-[11px] text-slate-300">
               <div class="flex justify-between">
-                <span>Toxicant Batch: <strong class="text-amber-400 font-mono">{{ currentCase.toxicantBatch || 'CHITIN-CSI-2026-BATCH-09' }}</strong></span>
+                <span>{{ $t('verificationModal.toxicantBatchPrefix') }} <strong class="text-amber-400 font-mono">{{ currentCase.toxicantBatch || 'CHITIN-CSI-2026-BATCH-09' }}</strong></span>
                 <span class="text-slate-500">{{ currentCase.treatmentStartedAt }}</span>
               </div>
               <p class="text-slate-400 mt-1 italic">{{ currentCase.treatmentNotes }}</p>
             </div>
 
             <div>
-              <label class="block text-slate-300 font-semibold mb-1 text-[11px]">Monitoring Inspection Notes</label>
+              <label class="block text-slate-300 font-semibold mb-1 text-[11px]">{{ $t('verificationModal.monitoringNotesLabel') }}</label>
               <textarea
                 v-model="sopNotes"
                 rows="2"
-                placeholder="e.g. Worker feeding confirmed; acoustic frequency shifting downward as colony vigor declines."
+                :placeholder="$t('verificationModal.monitoringNotesPlaceholder')"
                 class="w-full bg-slate-900 border border-slate-800 rounded-lg p-2.5 text-white outline-none focus:border-indigo-500"
               ></textarea>
             </div>
@@ -530,31 +535,31 @@ async function handleTerminateCase() {
               class="w-full py-2.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white font-bold flex items-center justify-center gap-2 transition shadow-lg shadow-indigo-950/40"
             >
               <Clock :size="15" />
-              <span>Begin 40-Day Elimination Monitoring Phase</span>
+              <span>{{ $t('verificationModal.beginMonitorBtn') }}</span>
             </button>
           </div>
 
-          <!-- STAGE 3: monitor -> Advance to cleared -->
+          <!-- STAGE 3 -> cleared -->
           <div v-else-if="currentCase.status === 'monitor'" class="space-y-3 bg-slate-950/60 p-4 rounded-xl border border-slate-800">
             <div class="flex items-center gap-2 text-emerald-300 font-bold">
               <CheckCircle2 :size="16" />
-              <span>Step 4 Action: Confirm Eradication & Submit Clearance</span>
+              <span>{{ $t('verificationModal.stage4Header') }}</span>
             </div>
             
             <div class="p-2.5 bg-emerald-950/30 border border-emerald-800/40 rounded-xl text-emerald-200 text-[11px] flex items-start gap-2">
               <Info :size="15" class="shrink-0 mt-0.5 text-emerald-400" />
               <div>
-                <strong>Return to Normal Operation:</strong>
-                Submitting clearance closes this case and sets the station to <strong>Verified Clean (Today)</strong>. The station returns to normal 24h baseline monitoring.
+                <strong>{{ $t('verificationModal.returnNormalTitle') }}</strong>
+                {{ $t('verificationModal.returnNormalDesc') }}
               </div>
             </div>
 
             <div>
-              <label class="block text-slate-300 font-semibold mb-1 text-[11px]">Final Clearance Audit Notes</label>
+              <label class="block text-slate-300 font-semibold mb-1 text-[11px]">{{ $t('verificationModal.clearanceNotesLabel') }}</label>
               <textarea
                 v-model="sopNotes"
                 rows="2"
-                placeholder="e.g. Physical inspection: bait matrix vacant, colony eradicated, zero live soldiers/workers. Sensor baseline normal."
+                :placeholder="$t('verificationModal.clearanceNotesPlaceholder')"
                 class="w-full bg-slate-900 border border-slate-800 rounded-lg p-2.5 text-white outline-none focus:border-emerald-500"
               ></textarea>
             </div>
@@ -566,7 +571,7 @@ async function handleTerminateCase() {
               class="w-full py-2.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold flex items-center justify-center gap-2 transition shadow-lg shadow-emerald-950/40"
             >
               <CheckCircle2 :size="15" />
-              <span>Submit Clearance & Return to Normal Operation</span>
+              <span>{{ $t('verificationModal.submitClearanceBtn') }}</span>
             </button>
           </div>
 
@@ -575,13 +580,13 @@ async function handleTerminateCase() {
             <div class="w-10 h-10 rounded-full bg-emerald-500/20 text-emerald-400 flex items-center justify-center mx-auto border border-emerald-500/40">
               <Check :size="20" />
             </div>
-            <h4 class="font-bold text-white text-sm">Station Cleared &amp; Normal Baseline Restored</h4>
-            <p class="text-xs text-emerald-300">Case resolved. Station marked as <strong>Verified Clean (Today)</strong>.</p>
+            <h4 class="font-bold text-white text-sm">{{ $t('verificationModal.clearedTitle') }}</h4>
+            <p class="text-xs text-emerald-300">{{ $t('verificationModal.clearedDesc') }}</p>
             <p v-if="currentCase.clearedNotes" class="text-xs text-slate-300 italic bg-slate-900/80 p-2.5 rounded-lg border border-slate-800 text-left mt-2">
               "{{ currentCase.clearedNotes }}"
             </p>
             <div class="text-[10px] text-slate-400 font-mono pt-1">
-              Cleared on: {{ currentCase.clearedAt || 'Recently' }}
+              {{ $t('verificationModal.clearedOn', { date: currentCase.clearedAt || $t('common.recently') }) }}
             </div>
           </div>
 
@@ -590,57 +595,55 @@ async function handleTerminateCase() {
             <div class="w-10 h-10 rounded-full bg-rose-500/20 text-rose-400 flex items-center justify-center mx-auto border border-rose-500/30">
               <Ban :size="20" />
             </div>
-            <h4 class="font-bold text-white text-sm">Case Terminated Early</h4>
-            <p class="text-xs text-slate-300">Response protocol cancelled. Station returned to baseline operation.</p>
+            <h4 class="font-bold text-white text-sm">{{ $t('verificationModal.terminatedTitle') }}</h4>
+            <p class="text-xs text-slate-300">{{ $t('verificationModal.terminatedDesc') }}</p>
             <p v-if="currentCase.terminatedNotes" class="text-xs text-rose-300 italic bg-rose-950/30 p-2.5 rounded-lg border border-rose-500/30 text-left mt-2">
               "{{ currentCase.terminatedNotes }}"
             </p>
             <div class="text-[10px] text-slate-400 font-mono pt-1">
-              Terminated on: {{ currentCase.terminatedAt || 'Recorded' }}
+              {{ $t('verificationModal.terminatedOn', { date: currentCase.terminatedAt || $t('common.recorded') }) }}
             </div>
           </div>
 
-          <!-- Terminate Case Section (Replacing old switch to re-audit) -->
+          <!-- Terminate Case Section -->
           <div v-if="currentCase.status !== 'cleared' && currentCase.status !== 'terminated'" class="pt-3 border-t border-slate-800">
-            <!-- Toggle Button -->
             <div v-if="!showTerminateForm" class="flex items-center justify-between">
-              <span class="text-[11px] text-slate-500">Need to cancel or abort this incident response?</span>
+              <span class="text-[11px] text-slate-500">{{ $t('verificationModal.abortQuestion') }}</span>
               <button
                 type="button"
                 @click="showTerminateForm = true"
                 class="text-xs text-rose-400 hover:text-rose-300 flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-rose-500/30 hover:bg-rose-950/30 transition font-medium"
               >
                 <Ban :size="13" />
-                <span>Terminate Case Early</span>
+                <span>{{ $t('verificationModal.terminateEarlyBtn') }}</span>
               </button>
             </div>
 
-            <!-- Expanded Terminate Form -->
             <div v-else class="p-3.5 bg-rose-950/30 border border-rose-500/40 rounded-xl space-y-2.5 animate-in fade-in">
               <div class="flex items-center justify-between">
                 <span class="text-xs font-bold text-rose-300 flex items-center gap-1.5">
                   <Ban :size="14" />
-                  <span>Early Case Termination</span>
+                  <span>{{ $t('verificationModal.earlyTerminationTitle') }}</span>
                 </span>
                 <button
                   type="button"
                   @click="showTerminateForm = false"
                   class="text-slate-400 hover:text-white text-xs underline"
                 >
-                  Cancel
+                  {{ $t('common.cancel') }}
                 </button>
               </div>
 
               <p class="text-[11px] text-slate-300 leading-snug">
-                Terminating this case will cancel active response protocols and return the station to normal baseline monitoring.
+                {{ $t('verificationModal.earlyTerminationDesc') }}
               </p>
 
               <div>
-                <label class="block text-[11px] font-semibold text-slate-300 mb-1">Reason for Termination</label>
+                <label class="block text-[11px] font-semibold text-slate-300 mb-1">{{ $t('verificationModal.terminationReasonLabel') }}</label>
                 <textarea
                   v-model="terminationNotes"
                   rows="2"
-                  placeholder="e.g. False lead: soil moisture spike was due to irrigation line leak; physical inspection confirmed no subterranean termite activity."
+                  :placeholder="$t('verificationModal.terminationReasonPlaceholder')"
                   class="w-full bg-slate-900 border border-slate-800 rounded-lg p-2.5 text-white outline-none focus:border-rose-500 text-xs"
                 ></textarea>
               </div>
@@ -651,7 +654,7 @@ async function handleTerminateCase() {
                   @click="showTerminateForm = false"
                   class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold"
                 >
-                  Keep Case Active
+                  {{ $t('verificationModal.keepCaseActiveBtn') }}
                 </button>
                 <button
                   type="button"
@@ -660,7 +663,7 @@ async function handleTerminateCase() {
                   class="px-3.5 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold flex items-center gap-1.5 shadow-lg shadow-rose-950/40"
                 >
                   <Ban :size="13" />
-                  <span>Confirm Termination</span>
+                  <span>{{ $t('verificationModal.confirmTerminationBtn') }}</span>
                 </button>
               </div>
             </div>
@@ -674,11 +677,10 @@ async function handleTerminateCase() {
           <!-- Finding Type Selector (2 Cards) -->
           <div>
             <div class="mb-1.5">
-              <label class="block text-slate-300 font-semibold">Physical Field Finding</label>
+              <label class="block text-slate-300 font-semibold">{{ $t('verificationModal.physicalFindingLabel') }}</label>
             </div>
             
             <div class="grid grid-cols-2 gap-2">
-              <!-- Active Termites Found Option -->
               <button
                 type="button"
                 @click="reportFinding = 'termites_present'"
@@ -687,14 +689,13 @@ async function handleTerminateCase() {
               >
                 <div class="flex items-center gap-1.5 font-bold text-xs mb-1">
                   <AlertTriangle :size="14" class="text-rose-400 shrink-0" />
-                  <span>Active Termites Found</span>
+                  <span>{{ $t('verificationModal.activeTermitesOpt') }}</span>
                 </div>
                 <p class="text-[10px] text-slate-400 leading-snug">
-                  Colony infestation physically confirmed &rarr; Open <strong>Verification Case</strong> and initiate Treatment SOP.
+                  {{ $t('verificationModal.activeTermitesDesc') }}
                 </p>
               </button>
 
-              <!-- Routine Clean Option -->
               <button
                 type="button"
                 @click="reportFinding = 'clean_no_termites'"
@@ -703,10 +704,10 @@ async function handleTerminateCase() {
               >
                 <div class="flex items-center gap-1.5 font-bold text-xs mb-1">
                   <CheckCircle2 :size="14" class="text-emerald-400 shrink-0" />
-                  <span>Station Clean / Safe</span>
+                  <span>{{ $t('verificationModal.stationCleanOpt') }}</span>
                 </div>
                 <p class="text-[10px] text-slate-400 leading-snug">
-                  No insect activity &rarr; Mark as <strong>Verified Clean</strong> (clears alarm if high risk).
+                  {{ $t('verificationModal.stationCleanDesc') }}
                 </p>
               </button>
             </div>
@@ -716,30 +717,30 @@ async function handleTerminateCase() {
           <div class="p-2.5 rounded-xl bg-blue-950/30 border border-blue-800/40 text-blue-300 text-[11px] flex items-start gap-2">
             <Sparkles :size="14" class="shrink-0 mt-0.5 text-blue-400" />
             <div>
-              <strong>7-Day Retroactive Verification Window:</strong>
-              Submitting this audit will auto-label <strong>{{ affectedEventsCount }} telemetry events</strong> from the past 7 days to calculate live Model Confusion Matrix (TP, TN, FP, FN).
+              <strong>{{ $t('verificationModal.retroWindowTitle') }}</strong>
+              {{ $t('verificationModal.retroWindowDesc', { count: affectedEventsCount }) }}
             </div>
           </div>
 
-          <!-- Probable Cause (Only for Termites Found) -->
+          <!-- Probable Cause -->
           <div v-if="reportFinding === 'termites_present'" class="space-y-1">
-            <label class="block text-slate-300 font-semibold text-xs">Probable Cause for Missed Detection / Context</label>
+            <label class="block text-slate-300 font-semibold text-xs">{{ $t('verificationModal.probableCauseLabel') }}</label>
             <select
               v-model="probableCause"
               class="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-white outline-none focus:border-rose-500"
             >
-              <option value="mudpack_outside_chamber">Termite mudpack constructed outside internal sensor chamber</option>
-              <option value="acoustic_threshold_too_high">Acoustic vibration threshold too high for low-density foraging</option>
-              <option value="moisture_gating_delayed">Moisture gating delayed due to dry surface layer</option>
-              <option value="bait_box_crack">Physical damage to outer bait station casing</option>
-              <option value="other_hardware">Sensor wiring or piezo transducer degradation</option>
+              <option value="mudpack_outside_chamber">{{ $t('verificationModal.causeMudpack') }}</option>
+              <option value="acoustic_threshold_too_high">{{ $t('verificationModal.causeAcoustic') }}</option>
+              <option value="moisture_gating_delayed">{{ $t('verificationModal.causeMoisture') }}</option>
+              <option value="bait_box_crack">{{ $t('verificationModal.causeCrack') }}</option>
+              <option value="other_hardware">{{ $t('verificationModal.causeHardware') }}</option>
             </select>
           </div>
 
           <!-- Technician & Observations -->
           <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
             <div>
-              <label class="block text-slate-300 font-semibold mb-1">Technician / Inspector</label>
+              <label class="block text-slate-300 font-semibold mb-1">{{ $t('verificationModal.inspectorLabel') }}</label>
               <input
                 v-model="technician"
                 type="text"
@@ -747,19 +748,19 @@ async function handleTerminateCase() {
               />
             </div>
             <div>
-              <label class="block text-slate-300 font-semibold mb-1">Inspection Date &amp; Time</label>
+              <label class="block text-slate-300 font-semibold mb-1">{{ $t('verificationModal.inspectionDateLabel') }}</label>
               <div class="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-slate-400 font-mono">
-                Now (Physical Inspection)
+                {{ $t('verificationModal.nowPhysical') }}
               </div>
             </div>
           </div>
 
           <div>
-            <label class="block text-slate-300 font-semibold mb-1">Field Observations / Evidence</label>
+            <label class="block text-slate-300 font-semibold mb-1">{{ $t('verificationModal.observationsLabel') }}</label>
             <textarea
               v-model="auditNotes"
               rows="2"
-              :placeholder="reportFinding === 'termites_present' ? 'e.g. Discovered active subterranean mudpack tube extending up southern flare; workers active.' : 'e.g. Inspected root flare; no mudpacking, healthy fibrous wood.'"
+              :placeholder="reportFinding === 'termites_present' ? $t('verificationModal.obsPlaceholderTermites') : $t('verificationModal.obsPlaceholderClean')"
               class="w-full bg-slate-950 border border-slate-800 rounded-lg p-3 text-white outline-none focus:border-emerald-500"
             ></textarea>
           </div>
@@ -771,7 +772,7 @@ async function handleTerminateCase() {
               @click="emit('close')"
               class="px-4 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 font-semibold transition"
             >
-              Cancel
+              {{ $t('common.cancel') }}
             </button>
             <button
               type="button"
@@ -781,7 +782,7 @@ async function handleTerminateCase() {
               :class="reportFinding === 'termites_present' ? 'bg-rose-600 hover:bg-rose-500 text-white shadow-rose-950/50' : 'bg-emerald-600 hover:bg-emerald-500 text-white shadow-emerald-950/50'"
             >
               <UserCheck :size="15" />
-              <span>{{ reportFinding === 'termites_present' ? 'Submit Termite Verification & Start SOP' : 'Log Routine Clean Pass' }}</span>
+              <span>{{ reportFinding === 'termites_present' ? $t('verificationModal.submitTermitesBtn') : $t('verificationModal.logCleanPassBtn') }}</span>
             </button>
           </div>
         </div>

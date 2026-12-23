@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { Cpu, Zap, Moon, Droplets, ShieldCheck, Play } from '@lucide/vue'
+import { Cpu, Zap, Moon } from '@lucide/vue'
+import { useI18n } from '@/i18n'
 
 const props = defineProps<{
   mfccFeatures?: number[]
@@ -10,6 +11,8 @@ const props = defineProps<{
   soilMoisture?: number
   moistureThreshold?: number
 }>()
+
+const { t } = useI18n()
 
 const coefficients = computed(() => {
   if (props.mfccFeatures && props.mfccFeatures.length === 13) {
@@ -25,21 +28,21 @@ const probabilities = computed(() => {
       termite: 92.4,
       rain: 4.2,
       noise: 3.4,
-      label: 'Confirmed Subterranean Termite Foraging Signature'
+      label: t('mfcc.labelHigh')
     }
   } else if (act > 45) {
     return {
       termite: 74.8,
       rain: 14.2,
       noise: 11.0,
-      label: 'Early Subterranean Acoustic Anomaly Detected (15m Cadence)'
+      label: t('mfcc.labelMedium')
     }
   } else {
     return {
       termite: 6.5,
       rain: 22.1,
       noise: 71.4,
-      label: 'Safe Baseline / Environmental Micro-Settling'
+      label: t('mfcc.labelSafe')
     }
   }
 })
@@ -52,16 +55,16 @@ const probabilities = computed(() => {
       <div>
         <h4 class="text-sm font-bold text-white flex items-center gap-2">
           <Cpu :size="16" class="text-cyan-400" />
-          <span>Acoustic MFCC & CNN-LSTM Classifier</span>
+          <span>{{ $t('mfcc.title') }}</span>
         </h4>
-        <p class="text-[11px] text-slate-400">15-minute sampling frequency (Gated by soil moisture threshold)</p>
+        <p class="text-[11px] text-slate-400">{{ $t('mfcc.subtitle') }}</p>
       </div>
 
       <span
         class="text-xs px-2.5 py-0.5 rounded-full font-mono font-bold border"
         :class="isAcousticGated ? 'bg-slate-800 text-slate-400 border-slate-700' : 'bg-amber-950 text-amber-300 border-amber-800'"
       >
-        {{ isAcousticGated ? 'Circuit Asleep' : 'Active (15m Cadence)' }}
+        {{ isAcousticGated ? $t('mfcc.circuitAsleep') : $t('mfcc.activeCadence') }}
       </span>
     </div>
 
@@ -72,24 +75,24 @@ const probabilities = computed(() => {
       </div>
 
       <div>
-        <h5 class="text-sm font-bold text-white">Piezo Acoustic Sensor in Deep Sleep</h5>
+        <h5 class="text-sm font-bold text-white">{{ $t('mfcc.sleepTitle') }}</h5>
         <p class="text-xs text-slate-400 max-w-sm mx-auto mt-1 leading-relaxed">
-          Substrate moisture is currently <strong class="text-cyan-400">{{ soilMoisture || 56 }}%</strong>, which is below the <strong class="text-amber-400">{{ moistureThreshold || 65 }}%</strong> trigger threshold.
+          {{ $t('mfcc.sleepDesc', { moisture: soilMoisture || 56, threshold: moistureThreshold || 65 }) }}
         </p>
       </div>
 
       <div class="p-3 bg-slate-900 rounded-lg border border-slate-800/80 text-[11px] text-slate-300 text-left space-y-1 font-mono">
         <div class="flex justify-between">
-          <span class="text-slate-400">Acoustic Telemetry:</span>
-          <span class="text-slate-200">Suppressed (Zero transmissions)</span>
+          <span class="text-slate-400">{{ $t('mfcc.acousticTelemetry') }}</span>
+          <span class="text-slate-200">{{ $t('mfcc.suppressed') }}</span>
         </div>
         <div class="flex justify-between">
-          <span class="text-slate-400">Current Reporting Cadence:</span>
-          <span class="text-emerald-400">Once a day (24h Keepalive)</span>
+          <span class="text-slate-400">{{ $t('mfcc.reportingCadence') }}</span>
+          <span class="text-emerald-400">{{ $t('mfcc.onceADay') }}</span>
         </div>
         <div class="flex justify-between">
-          <span class="text-slate-400">Next 15m Sampling:</span>
-          <span class="text-slate-400">Waiting for moisture trigger &ge; {{ moistureThreshold || 65 }}%</span>
+          <span class="text-slate-400">{{ $t('mfcc.nextSampling') }}</span>
+          <span class="text-slate-400">{{ $t('mfcc.waitingMoisture', { threshold: moistureThreshold || 65 }) }}</span>
         </div>
       </div>
     </div>
@@ -99,9 +102,9 @@ const probabilities = computed(() => {
       <!-- 13-band MFCC Spectral Fingerprint Visualizer -->
       <div class="mb-4">
         <div class="flex items-center justify-between text-[11px] text-slate-400 mb-1.5 font-mono">
-          <span>MFCC Band 0 (Energy)</span>
-          <span class="text-amber-400 font-semibold">15m Window Sample</span>
-          <span>Band 12 (Harmonics)</span>
+          <span>{{ $t('mfcc.band0') }}</span>
+          <span class="text-amber-400 font-semibold">{{ $t('mfcc.windowSample') }}</span>
+          <span>{{ $t('mfcc.band12') }}</span>
         </div>
         
         <div class="grid grid-cols-13 gap-1 h-20 items-end bg-slate-950/70 p-2 rounded-xl border border-slate-800/80">
@@ -130,7 +133,7 @@ const probabilities = computed(() => {
         <div class="flex items-center justify-between text-xs mb-1">
           <span class="text-slate-300 font-semibold flex items-center gap-1.5">
             <Zap :size="13" class="text-amber-400" />
-            FastAPI Softmax Output:
+            {{ $t('mfcc.softmaxOutput') }}
           </span>
           <span class="text-[11px] font-medium" :class="probabilities.termite > 50 ? 'text-rose-400 font-bold' : 'text-emerald-400'">
             {{ probabilities.label }}
@@ -139,7 +142,7 @@ const probabilities = computed(() => {
 
         <div>
           <div class="flex justify-between text-[11px] mb-0.5">
-            <span class="text-slate-400">Coptotermes Subterranean Acoustic Signal</span>
+            <span class="text-slate-400">{{ $t('mfcc.termiteSignal') }}</span>
             <span class="font-bold text-rose-400 font-mono">{{ probabilities.termite }}%</span>
           </div>
           <div class="w-full bg-slate-800 rounded-full h-2 overflow-hidden">
@@ -152,7 +155,7 @@ const probabilities = computed(() => {
 
         <div>
           <div class="flex justify-between text-[11px] mb-0.5">
-            <span class="text-slate-400">Rainfall / Moisture Noise</span>
+            <span class="text-slate-400">{{ $t('mfcc.rainNoise') }}</span>
             <span class="font-semibold text-cyan-400 font-mono">{{ probabilities.rain }}%</span>
           </div>
           <div class="w-full bg-slate-800 rounded-full h-1.5 overflow-hidden">

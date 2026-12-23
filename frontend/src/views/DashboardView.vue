@@ -2,6 +2,7 @@
 import { ref, computed, onMounted, watch, nextTick } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { usePlantationStore } from '@/stores/plantationStore'
+import { useI18n } from '@/i18n'
 import PlantationMap from '@/components/PlantationMap.vue'
 import StationCard from '@/components/StationCard.vue'
 import TelemetryChart from '@/components/TelemetryChart.vue'
@@ -12,7 +13,6 @@ import { api } from '@/api'
 import type { Station, AlertEvent, TelemetryRecord } from '@/types'
 import {
   ShieldAlert,
-  Activity,
   Droplets,
   Clock,
   Radio,
@@ -20,21 +20,17 @@ import {
   AlertTriangle,
   ArrowRight,
   TrendingUp,
-  Cpu,
-  Zap,
   Moon,
-  BatteryCharging,
-  Heart,
   ClipboardCheck,
   History,
   ChevronDown,
-  MapPin,
-  Layers
+  MapPin
 } from '@lucide/vue'
 
 const store = usePlantationStore()
 const router = useRouter()
 const route = useRoute()
+const { t, translateLevel } = useI18n()
 
 const isStationModalOpen = ref(false)
 const stationToEdit = ref<Station | null>(null)
@@ -50,6 +46,11 @@ function getStationZone(station: Station): string {
   return station.plantationZone
 }
 
+function formatZoneLabel(zone: string): string {
+  if (zone === 'Unassigned (Pending Setup)') return t('common.unassignedZone')
+  return zone
+}
+
 // Plantation Zone Filter State (Displays one zone at once to prevent clutter)
 const selectedZone = ref<string>('')
 
@@ -59,7 +60,6 @@ const availableZones = computed(() => {
   store.stations.forEach(s => {
     zones.add(getStationZone(s))
   })
-  // Configured zones first, Unassigned at the end
   return Array.from(zones).sort((a, b) => {
     if (a.startsWith('Unassigned')) return 1
     if (b.startsWith('Unassigned')) return -1
@@ -67,12 +67,10 @@ const availableZones = computed(() => {
   })
 })
 
-// Count stations in a given zone
 function getZoneStationCount(zone: string): number {
   return store.stations.filter(s => getStationZone(s) === zone).length
 }
 
-// Auto-initialize selectedZone to selectedStation's zone or first available zone
 watch(
   () => [store.stations, store.selectedStation],
   () => {
@@ -87,19 +85,16 @@ watch(
   { immediate: true, deep: true }
 )
 
-// Handle manual zone change from dropdown
 function handleZoneChange(newZone: string) {
   selectedZone.value = newZone
   if (newZone !== 'all') {
     const stationsInZone = store.stations.filter(s => getStationZone(s) === newZone)
-    // If the currently selected station is outside this zone, select the first station of this zone
     if (stationsInZone.length > 0 && !stationsInZone.some(s => s.id === store.selectedStationId)) {
       handleSelectStation(stationsInZone[0])
     }
   }
 }
 
-// Filtered stations for cards display
 const filteredStations = computed(() => {
   if (!selectedZone.value || selectedZone.value === 'all') {
     return store.stations
@@ -195,84 +190,84 @@ onMounted(async () => {
       <!-- 1. Plantation Threat Status -->
       <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-3.5 shadow-lg flex flex-col justify-between">
         <div class="flex items-center justify-between text-slate-400 text-xs mb-1">
-          <span>Infestation Threat</span>
+          <span>{{ $t('dashboard.kpiThreat') }}</span>
           <ShieldAlert :size="15" :class="store.overallThreatLevel === 'Safe' ? 'text-emerald-400' : store.overallThreatLevel === 'Low' ? 'text-blue-400' : store.overallThreatLevel === 'Medium' ? 'text-amber-400' : 'text-rose-400'" />
         </div>
         <div class="flex items-baseline gap-2">
-          <span class="text-xl font-black text-white">{{ store.overallThreatLevel }}</span>
+          <span class="text-xl font-black text-white">{{ translateLevel(store.overallThreatLevel) }}</span>
           <span class="text-[10px] font-mono text-slate-400">ITI: {{ store.averageThreatIndex }}/100</span>
         </div>
         <div class="text-[11px] mt-1 font-medium" :class="store.overallThreatLevel === 'Safe' ? 'text-emerald-400' : store.overallThreatLevel === 'Low' ? 'text-blue-400' : store.overallThreatLevel === 'Medium' ? 'text-amber-400' : 'text-rose-400'">
-          {{ store.overallThreatLevel === 'Safe' ? 'Rolling Window: Clean Baseline' : store.overallThreatLevel === 'High' ? 'Confirmed Biotic Foraging' : 'Multi-Cycle Temporal Watch' }}
+          {{ store.overallThreatLevel === 'Safe' ? $t('dashboard.kpiThreatClean') : store.overallThreatLevel === 'High' ? $t('dashboard.kpiThreatHigh') : $t('dashboard.kpiThreatWatch') }}
         </div>
       </div>
 
       <!-- 2. Gated Duty Cycle -->
       <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-3.5 shadow-lg flex flex-col justify-between">
         <div class="flex items-center justify-between text-slate-400 text-xs mb-1">
-          <span>Gated Sensing State</span>
+          <span>{{ $t('dashboard.kpiGatedState') }}</span>
           <Moon :size="15" class="text-indigo-400" />
         </div>
         <div class="flex items-baseline gap-2">
-          <span class="text-xl font-black text-white">{{ store.dormantStationsCount }} Asleep</span>
-          <span class="text-[10px] text-amber-400 font-semibold">{{ store.triggeredStationsCount }} Active</span>
+          <span class="text-xl font-black text-white">{{ $t('dashboard.kpiAsleep', { count: store.dormantStationsCount }) }}</span>
+          <span class="text-[10px] text-amber-400 font-semibold">{{ $t('dashboard.kpiActive', { count: store.triggeredStationsCount }) }}</span>
         </div>
-        <div class="text-[11px] text-slate-400 mt-1">Gated by 65% moisture</div>
+        <div class="text-[11px] text-slate-400 mt-1">{{ $t('dashboard.kpiGatedDesc') }}</div>
       </div>
 
       <!-- 3. Reporting Cadence -->
       <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-3.5 shadow-lg flex flex-col justify-between">
         <div class="flex items-center justify-between text-slate-400 text-xs mb-1">
-          <span>Telemetry Cadence</span>
+          <span>{{ $t('dashboard.kpiCadence') }}</span>
           <Clock :size="15" class="text-cyan-400" />
         </div>
         <div class="flex items-baseline gap-2">
           <span class="text-xl font-black text-white font-mono">15m / 24h</span>
         </div>
-        <div class="text-[11px] text-cyan-400 mt-1">15m Trigger &bull; 24h Alive Ping</div>
+        <div class="text-[11px] text-cyan-400 mt-1">{{ $t('dashboard.kpiCadenceDesc') }}</div>
       </div>
 
       <!-- 4. Average Moisture -->
       <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-3.5 shadow-lg flex flex-col justify-between">
         <div class="flex items-center justify-between text-slate-400 text-xs mb-1">
-          <span>Root-Zone Moisture</span>
+          <span>{{ $t('dashboard.kpiMoisture') }}</span>
           <Droplets :size="15" class="text-blue-400" />
         </div>
         <div class="flex items-baseline gap-2">
           <span class="text-xl font-black text-white font-mono">{{ store.averageMoisture }}%</span>
-          <span class="text-[10px] text-slate-400">avg</span>
+          <span class="text-[10px] text-slate-400">{{ $t('dashboard.kpiAvg') }}</span>
         </div>
-        <div class="text-[11px] text-slate-400 mt-1">Trigger limit: &ge;65%</div>
+        <div class="text-[11px] text-slate-400 mt-1">{{ $t('dashboard.kpiTriggerLimit') }}</div>
       </div>
 
       <!-- 5. Detection Lead Time Advantage -->
       <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-3.5 shadow-lg flex flex-col justify-between">
         <div class="flex items-center justify-between text-slate-400 text-xs mb-1">
-          <span>Detection Lead Time</span>
+          <span>{{ $t('dashboard.kpiLeadTime') }}</span>
           <TrendingUp :size="15" class="text-emerald-400" />
         </div>
         <div class="flex items-baseline gap-2">
           <span class="text-xl font-black text-emerald-400 font-mono">+{{ store.metrics?.detectionLeadTimeDays || 42 }}d</span>
-          <span class="text-[10px] text-slate-400">ahead</span>
+          <span class="text-[10px] text-slate-400">{{ $t('dashboard.kpiAhead') }}</span>
         </div>
-        <div class="text-[11px] text-slate-400 mt-1">vs quarterly manual check</div>
+        <div class="text-[11px] text-slate-400 mt-1">{{ $t('dashboard.kpiVsManual') }}</div>
       </div>
 
       <!-- 6. Ultra-Low-Power Sleep Ratio -->
       <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-3.5 shadow-lg flex flex-col justify-between">
         <div class="flex items-center justify-between text-slate-400 text-xs mb-1">
-          <span>Sleep Duty Ratio</span>
+          <span>{{ $t('dashboard.kpiSleepRatio') }}</span>
           <CheckCircle2 :size="15" class="text-emerald-400" />
         </div>
         <div class="flex items-baseline gap-2">
           <span class="text-xl font-black text-white font-mono">99.7%</span>
-          <span class="text-[10px] text-emerald-400 font-semibold">Deep Sleep</span>
+          <span class="text-[10px] text-emerald-400 font-semibold">{{ $t('common.deepSleep') }}</span>
         </div>
-        <div class="text-[11px] text-slate-400 mt-1">Zero LoRa traffic in sleep</div>
+        <div class="text-[11px] text-slate-400 mt-1">{{ $t('dashboard.kpiZeroTraffic') }}</div>
       </div>
     </div>
 
-    <!-- Active SOP Warning Alert (if any active alerts) -->
+    <!-- Active SOP Warning Alert -->
     <div
       v-if="store.activeAlerts.length > 0"
       class="bg-amber-500/10 border border-amber-500/30 rounded-2xl p-4 shadow-xl flex flex-wrap items-center justify-between gap-4"
@@ -283,9 +278,9 @@ onMounted(async () => {
         </div>
         <div>
           <div class="flex items-center gap-2">
-            <h4 class="font-bold text-white text-sm">Underground Moisture Trigger Breached &bull; SOP Required</h4>
+            <h4 class="font-bold text-white text-sm">{{ $t('dashboard.alertBannerTitle') }}</h4>
             <span class="text-xs font-mono font-bold px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/40">
-              {{ store.activeAlerts[0].confidenceTier }} Confidence Tier
+              {{ $t('dashboard.confidenceTier', { tier: translateLevel(store.activeAlerts[0].confidenceTier) }) }}
             </span>
           </div>
           <p class="text-xs text-slate-300 mt-1 leading-relaxed">
@@ -298,12 +293,12 @@ onMounted(async () => {
         @click="handleOpenVerifyForAlert(store.activeAlerts[0])"
         class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs flex items-center gap-2 transition shadow-lg shadow-amber-950/40"
       >
-        <span>Execute Response Protocol ({{ store.activeAlerts[0].sopStage.toUpperCase() }})</span>
+        <span>{{ $t('dashboard.executeSop', { stage: store.activeAlerts[0].sopStage.toUpperCase() }) }}</span>
         <ArrowRight :size="14" />
       </button>
     </div>
 
-    <!-- New IoT Station Auto-Discovery Notification Banner (Modeled after Response SOP & Alerts) -->
+    <!-- New IoT Station Auto-Discovery Notification Banner -->
     <div
       v-if="store.unconfiguredStations.length > 0"
       class="space-y-3"
@@ -320,27 +315,26 @@ onMounted(async () => {
           <div>
             <div class="flex flex-wrap items-center gap-2">
               <h4 class="font-bold text-white text-sm">
-                New Station Go-Live Detected &bull; {{ unconfiguredSt.code }}
+                {{ $t('dashboard.newStationDetected', { code: unconfiguredSt.code }) }}
               </h4>
               <span class="px-2 py-0.5 rounded bg-indigo-500/20 text-indigo-300 text-[10px] font-bold border border-indigo-500/40 uppercase tracking-wider">
-                Initial Packet Received
+                {{ $t('dashboard.initialPacketReceived') }}
               </span>
-              <!-- Live Continuous Monitoring Status & ITI -->
               <span
                 class="px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider border font-mono"
                 :class="unconfiguredSt.threatLevel === 'High' ? 'bg-rose-500/20 text-rose-300 border-rose-500/40' : unconfiguredSt.threatLevel === 'Medium' ? 'bg-amber-500/20 text-amber-300 border-amber-500/40' : 'bg-cyan-500/20 text-cyan-300 border-cyan-500/40'"
               >
-                Live ITI: {{ unconfiguredSt.threatIndex ?? 0 }}/100 ({{ unconfiguredSt.threatLevel || 'Monitoring' }})
+                {{ $t('dashboard.liveIti', { score: unconfiguredSt.threatIndex ?? 0, level: translateLevel(unconfiguredSt.threatLevel) || $t('common.monitoring') }) }}
               </span>
               <span class="text-xs font-mono text-cyan-300 bg-slate-900 px-2 py-0.5 rounded border border-slate-800">
-                Moisture: {{ unconfiguredSt.soilMoisture }}%
+                {{ $t('common.moisture') }}: {{ unconfiguredSt.soilMoisture }}%
               </span>
               <span class="text-xs font-mono text-emerald-300 bg-slate-900 px-2 py-0.5 rounded border border-slate-800">
-                Battery: {{ unconfiguredSt.batteryLevel }}%
+                {{ $t('common.battery') }}: {{ unconfiguredSt.batteryLevel }}%
               </span>
             </div>
             <p class="text-xs text-slate-300 mt-1 leading-relaxed">
-              Station <strong class="text-white">{{ unconfiguredSt.code }}</strong> transmitted its initial packet and joined the network. Telemetry monitoring and rolling Threat Index are already live with an empty profile. Please key in tree tag and plantation zone metadata to complete station assignment.
+              {{ $t('dashboard.newStationDesc', { code: unconfiguredSt.code }) }}
             </p>
           </div>
         </div>
@@ -349,10 +343,10 @@ onMounted(async () => {
           <button
             @click="router.push({ path: '/events', query: { station: unconfiguredSt.id } })"
             class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white font-semibold text-xs flex items-center gap-1.5 transition border border-slate-700 shadow"
-            title="Open raw telemetry event records table"
+            :title="$t('dashboard.eventLogTitle')"
           >
             <History :size="14" class="text-slate-400" />
-            <span>Event Log</span>
+            <span>{{ $t('dashboard.eventLog') }}</span>
           </button>
 
           <button
@@ -360,7 +354,7 @@ onMounted(async () => {
             class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs flex items-center gap-2 transition shadow-lg shadow-indigo-950/50"
           >
             <Radio :size="14" />
-            <span>Key In Station Profile</span>
+            <span>{{ $t('dashboard.keyInStationProfile') }}</span>
             <ArrowRight :size="14" />
           </button>
         </div>
@@ -383,7 +377,7 @@ onMounted(async () => {
           <div class="flex flex-wrap items-center gap-3">
             <div class="flex items-center gap-2">
               <MapPin :size="15" class="text-emerald-400" />
-              <span class="text-xs font-bold text-white uppercase tracking-wider">Zone:</span>
+              <span class="text-xs font-bold text-white uppercase tracking-wider">{{ $t('dashboard.zoneLabel') }}</span>
             </div>
 
             <!-- Plantation Zone Dropdown Selector -->
@@ -393,9 +387,9 @@ onMounted(async () => {
                 @change="handleZoneChange(($event.target as HTMLSelectElement).value)"
                 class="bg-slate-950 border border-slate-700 hover:border-slate-600 focus:border-emerald-500 rounded-xl pl-3 pr-8 py-1.5 text-xs font-semibold text-white focus:outline-none focus:ring-1 focus:ring-emerald-500 cursor-pointer appearance-none shadow-inner"
               >
-                <option value="all">All Plantation Zones ({{ store.stations.length }})</option>
+                <option value="all">{{ $t('common.allPlantationZones', { count: store.stations.length }) }}</option>
                 <option v-for="zone in availableZones" :key="zone" :value="zone">
-                  {{ zone }} ({{ getZoneStationCount(zone) }})
+                  {{ formatZoneLabel(zone) }} ({{ getZoneStationCount(zone) }})
                 </option>
               </select>
               <ChevronDown :size="13" class="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
@@ -403,10 +397,10 @@ onMounted(async () => {
 
             <div class="flex items-center gap-2">
               <span class="text-[11px] text-slate-400 font-mono">
-                Showing {{ filteredStations.length }} {{ filteredStations.length === 1 ? 'station' : 'stations' }}
+                {{ filteredStations.length === 1 ? $t('dashboard.showingStations', { count: filteredStations.length }) : $t('dashboard.showingStationsPlural', { count: filteredStations.length }) }}
               </span>
               <span v-if="store.unconfiguredStations.length > 0" class="px-2 py-0.5 rounded bg-indigo-500/20 text-indigo-300 text-[10px] font-bold border border-indigo-500/40">
-                {{ store.unconfiguredStations.length }} New
+                {{ $t('dashboard.newCountBadge', { count: store.unconfiguredStations.length }) }}
               </span>
             </div>
           </div>
@@ -415,22 +409,22 @@ onMounted(async () => {
             <button
               @click="handleSimulateNewDiscovery"
               class="px-2.5 py-1.5 rounded-lg bg-indigo-600/20 hover:bg-indigo-600/30 text-indigo-300 border border-indigo-500/30 text-xs font-semibold flex items-center gap-1.5 transition shadow"
-              title="Simulate a newly deployed IoT bait station transmitting its first LoRa packet"
+              :title="$t('dashboard.simulateGoLiveTitle')"
             >
               <Radio :size="13" class="animate-pulse" />
-              <span>Simulate New Go-Live</span>
+              <span>{{ $t('dashboard.simulateGoLive') }}</span>
             </button>
             <button
               @click="handleOpenVerify()"
               class="px-2.5 py-1.5 rounded-lg bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-300 border border-emerald-500/30 text-xs font-semibold flex items-center gap-1.5 transition shadow"
             >
               <ClipboardCheck :size="13" />
-              <span>Log Field Audit</span>
+              <span>{{ $t('dashboard.logFieldAudit') }}</span>
             </button>
           </div>
         </div>
 
-        <!-- Station Cards Grid (Filtered to display one zone at once) -->
+        <!-- Station Cards Grid -->
         <div v-if="filteredStations.length > 0" class="grid grid-cols-1 md:grid-cols-2 gap-3">
           <StationCard
             v-for="st in filteredStations"
@@ -443,7 +437,7 @@ onMounted(async () => {
           />
         </div>
         <div v-else class="p-8 text-center bg-slate-900/60 rounded-2xl border border-slate-800 text-slate-400 text-xs">
-          No bait stations found in {{ selectedZone }}. Select another zone from the dropdown menu above.
+          {{ $t('dashboard.noStationsInZone', { zone: formatZoneLabel(selectedZone) }) }}
         </div>
       </div>
 
@@ -457,18 +451,18 @@ onMounted(async () => {
                 <span class="text-base font-black text-white">{{ store.selectedStation.code }}</span>
                 <span class="text-xs font-medium text-slate-400">({{ store.selectedStation.name }})</span>
                 <span v-if="store.selectedStation.isProfileComplete === false" class="px-1.5 py-0.2 rounded bg-indigo-950 text-indigo-300 text-[9px] font-bold border border-indigo-700/60 uppercase">
-                  New Go-Live
+                  {{ $t('common.newGoLive') }}
                 </span>
               </div>
               <p class="text-xs font-mono">
                 <template v-if="store.selectedStation.isProfileComplete === false">
-                  <span class="text-indigo-400 font-semibold">Profile Incomplete &bull; {{ store.selectedStation.zone }}</span>
+                  <span class="text-indigo-400 font-semibold">{{ $t('common.profileIncomplete') }} &bull; {{ store.selectedStation.zone }}</span>
                   <button @click="handleConfigureStation(store.selectedStation)" class="ml-2 text-indigo-300 hover:text-white underline text-[11px] font-sans">
-                    Key In Info &rarr;
+                    {{ $t('common.keyInInfo') }} &rarr;
                   </button>
                 </template>
                 <template v-else>
-                  <span class="text-emerald-400">Tree: {{ store.selectedStation.treeTag }} &bull; {{ store.selectedStation.zone }}</span>
+                  <span class="text-emerald-400">{{ $t('common.treePrefix') }} {{ store.selectedStation.treeTag }} &bull; {{ store.selectedStation.zone }}</span>
                 </template>
               </p>
             </div>
@@ -478,7 +472,7 @@ onMounted(async () => {
                 class="text-xs px-2.5 py-0.5 rounded-full font-bold border"
                 :class="store.selectedStation.isAcousticGated ? 'bg-slate-800 text-slate-300 border-slate-700' : 'bg-amber-500/20 text-amber-300 border border-amber-500/40'"
               >
-                {{ store.selectedStation.isAcousticGated ? 'Acoustic Asleep (24h Ping)' : 'Acoustic Sampling (15m)' }}
+                {{ store.selectedStation.isAcousticGated ? $t('dashboard.acousticAsleepBadge') : $t('dashboard.acousticSamplingBadge') }}
               </span>
               <p class="text-[10px] text-slate-400 mt-1">{{ store.selectedStation.lastSeen }}</p>
             </div>
@@ -488,34 +482,34 @@ onMounted(async () => {
           <div class="grid grid-cols-3 gap-2 text-center">
             <!-- Soil Moisture -->
             <div class="bg-slate-950 p-2.5 rounded-xl border" :class="store.selectedStation.soilMoisture >= store.selectedStation.moistureThreshold ? 'border-amber-500/40' : 'border-slate-800'">
-              <span class="text-[10px] text-slate-400 block mb-0.5">Soil Moisture</span>
+              <span class="text-[10px] text-slate-400 block mb-0.5">{{ $t('common.soilMoisture') }}</span>
               <span class="text-lg font-bold font-mono text-cyan-300">{{ store.selectedStation.soilMoisture }}%</span>
               <span class="text-[9px] block" :class="store.selectedStation.soilMoisture >= store.selectedStation.moistureThreshold ? 'text-amber-400 font-semibold' : 'text-slate-500'">
-                {{ store.selectedStation.soilMoisture >= store.selectedStation.moistureThreshold ? 'Triggered &ge;65%' : '< 65% (Gated)' }}
+                {{ store.selectedStation.soilMoisture >= store.selectedStation.moistureThreshold ? $t('dashboard.triggeredGte65') : $t('dashboard.lt65Gated') }}
               </span>
             </div>
 
             <!-- Acoustic State -->
             <div class="bg-slate-950 p-2.5 rounded-xl border border-slate-800">
-              <span class="text-[10px] text-slate-400 block mb-0.5">Acoustic Score</span>
+              <span class="text-[10px] text-slate-400 block mb-0.5">{{ $t('dashboard.acousticScore') }}</span>
               <span v-if="!store.selectedStation.isAcousticGated" class="text-lg font-bold font-mono text-amber-400">
                 {{ store.selectedStation.activityScore }}/100
               </span>
               <span v-else class="text-xs font-bold font-mono text-indigo-300 block mt-1.5">
-                DEEP SLEEP
+                {{ $t('common.deepSleepUpper') }}
               </span>
               <span class="text-[9px] text-slate-500 block">
-                {{ store.selectedStation.isAcousticGated ? '0 µA Standby' : '15m Window' }}
+                {{ store.selectedStation.isAcousticGated ? $t('common.standby') : $t('common.window15m') }}
               </span>
             </div>
 
             <!-- Cadence / Schedule -->
             <div class="bg-slate-950 p-2.5 rounded-xl border border-slate-800">
-              <span class="text-[10px] text-slate-400 block mb-0.5">Next Packet</span>
+              <span class="text-[10px] text-slate-400 block mb-0.5">{{ $t('dashboard.nextPacket') }}</span>
               <span class="text-xs font-bold font-mono text-slate-200 mt-1 block">
-                {{ store.selectedStation.isAcousticGated ? 'Daily (24h)' : '15m Window' }}
+                {{ store.selectedStation.isAcousticGated ? $t('common.daily24h') : $t('common.window15m') }}
               </span>
-              <span class="text-[9px] text-slate-500 block">LoRa Uplink</span>
+              <span class="text-[9px] text-slate-500 block">{{ $t('dashboard.loraUplink') }}</span>
             </div>
           </div>
         </div>
@@ -537,14 +531,14 @@ onMounted(async () => {
           :moisture-threshold="store.selectedStation.moistureThreshold"
         />
 
-        <!-- Live Telemetry Feed (15m Events & Daily Keepalives via WebSocket) -->
+        <!-- Live Telemetry Feed -->
         <div class="bg-slate-900/90 rounded-2xl border border-slate-800 p-4 shadow-xl">
           <div class="flex items-center justify-between mb-3 pb-2 border-b border-slate-800">
             <div class="flex items-center gap-2">
               <Radio :size="15" class="text-emerald-400" />
-              <h4 class="text-xs font-bold text-white uppercase tracking-wider">WebSocket Feed (/ws/telemetry)</h4>
+              <h4 class="text-xs font-bold text-white uppercase tracking-wider">{{ $t('dashboard.wsFeedTitle') }}</h4>
             </div>
-            <span class="text-[10px] text-slate-400">15m Triggered &bull; Daily Heartbeats</span>
+            <span class="text-[10px] text-slate-400">{{ $t('dashboard.wsFeedSub') }}</span>
           </div>
 
           <div class="space-y-1.5 max-h-48 overflow-y-auto pr-1 text-[11px] font-mono">
@@ -566,23 +560,23 @@ onMounted(async () => {
                 <span class="text-cyan-400">{{ pkt.soilMoisture }}%</span>
 
                 <span v-if="(pkt.eventType || pkt.transmissionType) === '15min_triggered_event'" class="text-amber-400 font-bold">
-                  Score: {{ pkt.acousticScore ?? pkt.activityScore }}
+                  {{ $t('common.score') }}: {{ pkt.acousticScore ?? pkt.activityScore }}
                 </span>
                 <span v-else class="text-slate-500 italic">
-                  Bat: {{ pkt.batteryLevel }}%
+                  {{ $t('dashboard.batPrefix') }} {{ pkt.batteryLevel }}%
                 </span>
 
                 <span
                   class="text-[10px] px-1.5 py-0.2 rounded font-sans font-bold"
                   :class="(pkt.eventType || pkt.transmissionType) === '15min_triggered_event' ? 'bg-amber-950 text-amber-300 border border-amber-800' : 'bg-slate-800 text-slate-300'"
                 >
-                  {{ (pkt.eventType || pkt.transmissionType) === '15min_triggered_event' ? '15m TRIG' : 'DAILY PING' }}
+                  {{ (pkt.eventType || pkt.transmissionType) === '15min_triggered_event' ? $t('dashboard.trig15m') : $t('dashboard.dailyPingUpper') }}
                 </span>
               </div>
             </div>
 
             <div v-if="store.livePackets.length === 0" class="text-slate-500 text-center py-4 text-xs font-sans">
-              Waiting for 15-min triggered packets or daily alive heartbeats...
+              {{ $t('dashboard.waitingPackets') }}
             </div>
           </div>
         </div>

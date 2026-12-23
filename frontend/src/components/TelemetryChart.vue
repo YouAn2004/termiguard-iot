@@ -15,7 +15,8 @@ import {
 } from 'chart.js'
 import { Line } from 'vue-chartjs'
 import type { TelemetryRecord } from '@/types'
-import { Activity, Droplets, Battery, Moon, Clock } from '@lucide/vue'
+import { useI18n } from '@/i18n'
+import { Activity, Droplets, Moon } from '@lucide/vue'
 
 ChartJS.register(Title, Tooltip, Legend, LineElement, LinearScale, PointElement, CategoryScale, Filler)
 
@@ -25,6 +26,7 @@ const props = defineProps<{
   isAcousticGated?: boolean
 }>()
 
+const { t } = useI18n()
 const activeTab = ref<'moisture_battery' | 'acoustic'>('moisture_battery')
 
 // Slice last 24 events
@@ -51,7 +53,7 @@ const chartData = computed<ChartData<'line'>>(() => {
       labels,
       datasets: [
         {
-          label: 'Acoustic Activity (15-min sampling)',
+          label: t('chart.dsAcoustic'),
           data: slicedRecords.value.map(r => r.acousticScore ?? r.activityScore ?? 0),
           borderColor: '#f59e0b',
           backgroundColor: 'rgba(245, 158, 11, 0.15)',
@@ -62,7 +64,7 @@ const chartData = computed<ChartData<'line'>>(() => {
           pointBackgroundColor: '#f59e0b'
         },
         {
-          label: 'Medium Alert Threshold (50)',
+          label: t('chart.dsMedThreshold'),
           data: labels.map(() => 50),
           borderColor: 'rgba(245, 158, 11, 0.4)',
           borderDash: [5, 5],
@@ -71,7 +73,7 @@ const chartData = computed<ChartData<'line'>>(() => {
           fill: false
         },
         {
-          label: 'High Alert Threshold (75)',
+          label: t('chart.dsHighThreshold'),
           data: labels.map(() => 75),
           borderColor: 'rgba(239, 68, 68, 0.6)',
           borderDash: [4, 4],
@@ -86,7 +88,7 @@ const chartData = computed<ChartData<'line'>>(() => {
       labels,
       datasets: [
         {
-          label: 'Soil Moisture (%)',
+          label: t('chart.dsSoilMoisture'),
           data: slicedRecords.value.map(r => r.soilMoisture),
           borderColor: '#06b6d4',
           backgroundColor: 'rgba(6, 182, 212, 0.12)',
@@ -97,7 +99,7 @@ const chartData = computed<ChartData<'line'>>(() => {
           pointBackgroundColor: '#06b6d4'
         },
         {
-          label: 'Moisture Trigger Threshold (65%)',
+          label: t('chart.dsMoistureThreshold'),
           data: labels.map(() => 65),
           borderColor: 'rgba(245, 158, 11, 0.5)',
           borderDash: [4, 4],
@@ -106,7 +108,7 @@ const chartData = computed<ChartData<'line'>>(() => {
           fill: false
         },
         {
-          label: 'Battery Level (%)',
+          label: t('chart.dsBattery'),
           data: slicedRecords.value.map(r => r.batteryLevel),
           borderColor: '#10b981',
           borderWidth: 2,
@@ -162,13 +164,13 @@ const chartOptions: ChartOptions<'line'> = {
       <div>
         <h3 class="text-sm font-bold text-white flex items-center gap-2">
           <Activity :size="16" class="text-emerald-400" />
-          <span>Underground Telemetry Cadence</span>
+          <span>{{ $t('chart.title') }}</span>
           <span v-if="stationCode" class="text-xs px-2 py-0.5 rounded bg-slate-800 text-emerald-300 font-mono">
             {{ stationCode }}
           </span>
         </h3>
         <p class="text-xs text-slate-400">
-          {{ isAcousticGated ? '24-hour daily keepalive pings (Moisture + Battery)' : '15-minute triggered acoustic sampling' }}
+          {{ isAcousticGated ? $t('chart.subtitleGated') : $t('chart.subtitleActive') }}
         </p>
       </div>
 
@@ -179,7 +181,7 @@ const chartOptions: ChartOptions<'line'> = {
           :class="activeTab === 'moisture_battery' ? 'bg-cyan-500/20 text-cyan-300 border border-cyan-500/30' : 'text-slate-400 hover:text-white'"
         >
           <Droplets :size="13" />
-          <span>Moisture & Battery (Daily)</span>
+          <span>{{ $t('chart.tabMoistureBattery') }}</span>
         </button>
 
         <button
@@ -188,7 +190,7 @@ const chartOptions: ChartOptions<'line'> = {
           :class="activeTab === 'acoustic' ? 'bg-amber-500/20 text-amber-300 border border-amber-500/30' : 'text-slate-400 hover:text-white'"
         >
           <Activity :size="13" />
-          <span>Acoustic Energy (15m)</span>
+          <span>{{ $t('chart.tabAcoustic') }}</span>
         </button>
       </div>
     </div>
@@ -198,9 +200,9 @@ const chartOptions: ChartOptions<'line'> = {
       <div class="w-10 h-10 rounded-full bg-slate-800 flex items-center justify-center text-indigo-400 mb-2">
         <Moon :size="20" />
       </div>
-      <h4 class="text-sm font-bold text-white mb-1">No Acoustic Telemetry Transmitted</h4>
+      <h4 class="text-sm font-bold text-white mb-1">{{ $t('chart.noAcousticTitle') }}</h4>
       <p class="text-xs text-slate-400 max-w-md">
-        Because soil moisture has remained below the 65% trigger threshold, the acoustic piezo circuit has remained in deep sleep to conserve battery. The node only reports once per day.
+        {{ $t('chart.noAcousticDesc') }}
       </p>
     </div>
 

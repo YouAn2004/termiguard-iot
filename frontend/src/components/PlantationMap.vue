@@ -2,9 +2,10 @@
 import { ref, onMounted, watch, nextTick } from 'vue'
 import L from 'leaflet'
 import { usePlantationStore } from '@/stores/plantationStore'
-import { GATEWAY_INFO, formatCleanTimeAgo } from '@/mocks/mockData'
+import { GATEWAY_INFO } from '@/mocks/mockData'
+import { useI18n } from '@/i18n'
 import type { Station } from '@/types'
-import { Layers, Plus, ZoomIn, Radio, Sun, ShieldAlert } from '@lucide/vue'
+import { Plus, ZoomIn } from '@lucide/vue'
 
 const props = defineProps<{
   interactive?: boolean
@@ -19,6 +20,7 @@ const emit = defineEmits<{
 }>()
 
 const store = usePlantationStore()
+const { locale, t, translateLevel, translateWindowSummary, formatCleanTimeAgo } = useI18n()
 const mapContainer = ref<HTMLElement | null>(null)
 let map: L.Map | null = null
 let stationMarkersGroup: L.LayerGroup | null = null
@@ -103,10 +105,10 @@ function renderNetwork() {
   const gwMarker = L.marker(GATEWAY_INFO.coordinates, { icon: gatewayIcon })
     .bindPopup(`
       <div class="p-1">
-        <div class="text-xs font-bold text-emerald-400 uppercase tracking-wider">Gateway Unit</div>
+        <div class="text-xs font-bold text-emerald-400 uppercase tracking-wider">${t('map.popupGatewayUnit')}</div>
         <div class="font-bold text-sm text-white">${GATEWAY_INFO.name}</div>
-        <div class="text-xs text-slate-300 mt-1">SX1302 LoRaWAN Concentrator</div>
-        <div class="text-xs text-slate-400">Backhaul: <span class="text-emerald-400 font-semibold">${GATEWAY_INFO.backhaul} Cellular</span> (${GATEWAY_INFO.signalDbm} dBm)</div>
+        <div class="text-xs text-slate-300 mt-1">${t('map.popupConcentrator')}</div>
+        <div class="text-xs text-slate-400">${t('map.popupBackhaul')} <span class="text-emerald-400 font-semibold">${GATEWAY_INFO.backhaul} ${t('map.popupCellular')}</span> (${GATEWAY_INFO.signalDbm} dBm)</div>
       </div>
     `, { className: 'dark-popup' })
   stationMarkersGroup.addLayer(gwMarker)
@@ -145,12 +147,12 @@ function renderNetwork() {
     const markerHtml = `
       <div class="relative flex items-center justify-center cursor-pointer transition-transform hover:scale-110">
         ${isHigh ? `<div class="absolute w-12 h-12 rounded-full bg-rose-500/40 animate-ping"></div>` : ''}
-        ${station.isProfileComplete === false ? `<div class="absolute -top-2 -left-2 px-1 py-0.2 bg-indigo-600 rounded-full border border-slate-900 text-[8px] font-black text-white animate-pulse shadow">NEW</div>` : ''}
+        ${station.isProfileComplete === false ? `<div class="absolute -top-2 -left-2 px-1 py-0.2 bg-indigo-600 rounded-full border border-slate-900 text-[8px] font-black text-white animate-pulse shadow">${t('common.newTag')}</div>` : ''}
         <div class="w-8 h-8 rounded-full flex items-center justify-center font-bold text-xs text-white shadow-xl border-2"
           style="background-color: ${color}; border-color: ${isSelected ? '#ffffff' : station.isProfileComplete === false ? '#818cf8' : 'rgba(255,255,255,0.4)'}; box-shadow: 0 0 14px ${color};">
           ${isMaster ? '★' : station.code.replace('ST-0', '').replace('ST-', '')}
         </div>
-        ${isMaster ? `<div class="absolute -top-1 -right-1 w-3.5 h-3.5 bg-amber-400 rounded-full border border-slate-900 flex items-center justify-center text-[8px] text-slate-950 font-bold" title="Solar Powered">☀</div>` : ''}
+        ${isMaster ? `<div class="absolute -top-1 -right-1 w-3.5 h-3.5 bg-amber-400 rounded-full border border-slate-900 flex items-center justify-center text-[8px] text-slate-950 font-bold" title="${t('map.solarPowered')}">☀</div>` : ''}
       </div>
     `
 
@@ -162,52 +164,65 @@ function renderNetwork() {
     })
 
     const marker = L.marker(station.coordinates, { icon: stationIcon })
-    
+
+    const statusBadgeText =
+      station.humanVerificationStatus === 'verified_clean'
+        ? '✓ ' + formatCleanTimeAgo(station.verifiedCleanAt)
+        : (station.humanVerificationStatus === 'field_verified_infestation' || station.humanVerificationStatus === 'verified_infestation')
+          ? '● ' + t('common.infestationVerified')
+          : station.humanVerificationStatus === 'treatment_start'
+            ? '● ' + t('common.inTreatment')
+            : station.humanVerificationStatus === 'monitor'
+              ? '● ' + t('common.monitoring40d')
+              : station.humanVerificationStatus === 'false_alarm'
+                ? '⚠ ' + t('common.falseAlarm')
+                : t('common.unverified')
+
     // Popup content
     const popupContent = `
       <div class="p-1 min-w-[210px]">
         <div class="flex items-center justify-between gap-2 border-b border-slate-700 pb-1 mb-2">
           <div class="flex items-center gap-1.5">
             <span class="font-bold text-sm text-white">${station.code}</span>
-            ${station.isProfileComplete === false ? `<span class="px-1.5 py-0.2 rounded bg-indigo-950 text-indigo-300 text-[8px] font-bold border border-indigo-700/60 uppercase">New Go-Live</span>` : ''}
+            ${station.isProfileComplete === false ? `<span class="px-1.5 py-0.2 rounded bg-indigo-950 text-indigo-300 text-[8px] font-bold border border-indigo-700/60 uppercase">${t('common.newGoLive')}</span>` : ''}
           </div>
           <span class="px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider" 
             style="background-color: ${color}22; color: ${color}; border: 1px solid ${color}44;">
-            ${station.confidenceTier} Tier
+            ${t('common.tierSuffix', { tier: translateLevel(station.confidenceTier) })}
           </span>
         </div>
         <div class="text-xs text-slate-300 font-medium mb-1">${station.name}</div>
         <div class="flex items-center justify-between text-[11px] text-slate-400 mb-2">
-          <span>Tree Tag: <span class="text-emerald-400 font-mono">${station.treeTag || '<span class="text-indigo-400 italic">Pending Setup</span>'}</span></span>
+          <span>${t('map.popupTreeTag')} <span class="text-emerald-400 font-mono">${station.treeTag || `<span class="text-indigo-400 italic">${t('common.pendingSetup')}</span>`}</span></span>
           <span class="text-[9px] font-bold px-1.5 py-0.5 rounded border"
             style="${(station.humanVerificationStatus === 'verified_infestation' || station.humanVerificationStatus === 'field_verified_infestation') ? 'background:#881337; color:#fda4af; border-color:#f43f5e;' : station.humanVerificationStatus === 'treatment_start' ? 'background:#78350f; color:#fde68a; border-color:#f59e0b;' : station.humanVerificationStatus === 'monitor' ? 'background:#1e1b4b; color:#a5b4fc; border-color:#6366f1;' : station.humanVerificationStatus === 'verified_clean' ? 'background:#064e3b; color:#6ee7b7; border-color:#10b981;' : 'background:#1e293b; color:#94a3b8; border-color:#475569;'}">
-            ${station.humanVerificationStatus === 'verified_clean' ? '✓ ' + formatCleanTimeAgo(station.verifiedCleanAt) : (station.humanVerificationStatus === 'field_verified_infestation' || station.humanVerificationStatus === 'verified_infestation') ? '● INFESTATION VERIFIED' : station.humanVerificationStatus === 'treatment_start' ? '● IN TREATMENT' : station.humanVerificationStatus === 'monitor' ? '● MONITORING (40D)' : station.humanVerificationStatus === 'false_alarm' ? '⚠ FALSE ALARM' : 'UNVERIFIED'}
+            ${statusBadgeText}
           </span>
         </div>
         
         <div class="grid grid-cols-2 gap-1.5 text-xs bg-slate-900/80 p-2 rounded border border-slate-800 mb-2">
-          <div>Activity Score: <strong class="text-white">${station.activityScore}/100</strong></div>
-          <div>Soil Moisture: <strong class="text-cyan-300">${station.soilMoisture}%</strong></div>
-          <div>Microclimate: <strong class="text-slate-200">${station.temperature}°C / ${station.humidity}%</strong></div>
-          <div>Battery: <strong class="text-emerald-300">${station.batteryLevel}%</strong></div>
+          <div>${t('map.popupActivityScore')} <strong class="text-white">${station.activityScore ?? 0}/100</strong></div>
+          <div>${t('map.popupSoilMoisture')} <strong class="text-cyan-300">${station.soilMoisture}%</strong></div>
+          <div>${t('map.popupMicroclimate')} <strong class="text-slate-200">${station.temperature}°C / ${station.humidity}%</strong></div>
+          <div>${t('map.popupBattery')} <strong class="text-emerald-300">${station.batteryLevel}%</strong></div>
         </div>
 
         <div class="mb-2 p-1.5 rounded bg-slate-950/80 border border-slate-800 text-[11px]">
           <div class="flex justify-between items-center mb-0.5">
-            <span class="text-slate-400">Rolling Threat Index (ITI):</span>
+            <span class="text-slate-400">${t('map.popupRollingIti')}</span>
             <span class="font-bold font-mono" style="color: ${color};">${station.threatIndex ?? 0}/100</span>
           </div>
-          <div class="text-[10px] text-slate-300 truncate">${station.windowSummary || 'Temporal evaluation active'}</div>
+          <div class="text-[10px] text-slate-300 truncate">${translateWindowSummary(station.windowSummary, 'map.popupTempEval')}</div>
         </div>
 
         ${station.isProfileComplete === false ? `
           <button id="btn-config-${station.id}" class="w-full py-1 mb-1.5 text-center bg-indigo-600 hover:bg-indigo-500 text-white rounded text-xs font-semibold flex items-center justify-center gap-1 shadow">
-            <span>⚙ Key In Station Profile</span>
+            <span>${t('map.popupKeyInProfile')}</span>
           </button>
         ` : ''}
 
         <button id="btn-select-${station.id}" class="w-full py-1 text-center bg-emerald-600 hover:bg-emerald-500 text-white rounded text-xs font-semibold">
-          Select & View Telemetry
+          ${t('map.popupSelectView')}
         </button>
       </div>
     `
@@ -257,6 +272,10 @@ watch(() => store.selectedStationId, () => {
   renderNetwork()
 })
 
+watch(locale, () => {
+  renderNetwork()
+})
+
 onMounted(() => {
   nextTick(() => {
     initMap()
@@ -270,8 +289,8 @@ onMounted(() => {
     <div class="absolute top-3 left-3 z-10 flex items-center gap-2">
       <div class="bg-slate-900/90 backdrop-blur px-3 py-1.5 rounded-lg border border-slate-700 text-xs shadow-lg flex items-center gap-2">
         <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"></span>
-        <span class="font-semibold text-white">GIS Plantation Map</span>
-        <span class="text-slate-400 text-[11px]">(Rembau Farm Block A)</span>
+        <span class="font-semibold text-white">{{ $t('map.title') }}</span>
+        <span class="text-slate-400 text-[11px]">{{ $t('map.block') }}</span>
       </div>
 
       <div class="bg-slate-900/90 backdrop-blur p-1 rounded-lg border border-slate-700 text-xs shadow-lg flex items-center gap-1">
@@ -280,14 +299,14 @@ onMounted(() => {
           class="px-2.5 py-1 rounded text-[11px] font-medium transition"
           :class="activeMapMode === 'satellite' ? 'bg-emerald-600 text-white font-semibold' : 'text-slate-400 hover:text-white'"
         >
-          Satellite
+          {{ $t('map.satellite') }}
         </button>
         <button
           @click="setTileMode('streets')"
           class="px-2.5 py-1 rounded text-[11px] font-medium transition"
           :class="activeMapMode === 'streets' ? 'bg-emerald-600 text-white font-semibold' : 'text-slate-400 hover:text-white'"
         >
-          Dark Map
+          {{ $t('map.darkMap') }}
         </button>
       </div>
     </div>
@@ -299,13 +318,13 @@ onMounted(() => {
         class="bg-emerald-600 hover:bg-emerald-500 text-white px-3 py-1.5 rounded-lg text-xs font-semibold shadow-lg flex items-center gap-1.5 transition"
       >
         <Plus :size="14" />
-        <span>Add Station</span>
+        <span>{{ $t('map.addStation') }}</span>
       </button>
 
       <button
         @click="resetView"
         class="bg-slate-900/90 hover:bg-slate-800 text-slate-200 p-2 rounded-lg border border-slate-700 text-xs shadow-lg transition"
-        title="Reset Map View"
+        :title="$t('map.resetView')"
       >
         <ZoomIn :size="14" />
       </button>
@@ -315,28 +334,28 @@ onMounted(() => {
     <div class="absolute bottom-3 left-3 z-10 bg-slate-950/90 backdrop-blur p-2.5 rounded-xl border border-slate-800 text-[11px] text-slate-300 shadow-xl flex flex-wrap items-center gap-3">
       <div class="flex items-center gap-1.5">
         <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
-        <span>Safe / Baseline</span>
+        <span>{{ $t('map.legendSafe') }}</span>
       </div>
       <div class="flex items-center gap-1.5">
         <span class="w-2.5 h-2.5 rounded-full bg-cyan-500"></span>
-        <span>Low Tier</span>
+        <span>{{ $t('map.legendLow') }}</span>
       </div>
       <div class="flex items-center gap-1.5">
         <span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span>
-        <span>Medium Alert</span>
+        <span>{{ $t('map.legendMedium') }}</span>
       </div>
       <div class="flex items-center gap-1.5">
         <span class="w-2.5 h-2.5 rounded-full bg-rose-500 animate-ping"></span>
-        <span>High Escalation</span>
+        <span>{{ $t('map.legendHigh') }}</span>
       </div>
       <span class="text-slate-600">|</span>
       <div class="flex items-center gap-1.5">
         <span class="w-3.5 h-0.5 border-t-2 border-dashed border-cyan-400"></span>
-        <span>LoRa P2P Relay</span>
+        <span>{{ $t('map.legendP2p') }}</span>
       </div>
       <div class="flex items-center gap-1.5">
         <span class="w-3.5 h-0.5 border-t-2 border-dashed border-emerald-400"></span>
-        <span>LoRaWAN Uplink</span>
+        <span>{{ $t('map.legendUplink') }}</span>
       </div>
     </div>
 
